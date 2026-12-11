@@ -3,6 +3,7 @@
 # Builds both the native and web versions of ZomChess, then launches them.
 # Usage:  ./build_and_test.sh          — build + run both
 #         ./build_and_test.sh native   — build + run native only
+#         ./build_and_test.sh native-build — build native only
 #         ./build_and_test.sh web      — build + run web only
 #         ./build_and_test.sh build    — build both, don't launch
 
@@ -28,8 +29,8 @@ build_native() {
     mkdir -p "$BUILD_NATIVE"
     cd "$BUILD_NATIVE"
     cmake "$ROOT" -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=OFF \
-          --log-level=WARNING > /dev/null 2>&1 || true
-    cmake --build . -j"$(nproc)"
+          --log-level=WARNING
+    cmake --build . --target ZomChess -j"$(nproc)"
     info "Native build done → $BUILD_NATIVE/ZomChess"
 }
 
@@ -103,6 +104,9 @@ BUILD_WEB_BUILD="$ROOT/build_web_cmake"
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 case "$MODE" in
+    native-build)
+        build_native
+        ;;
     native)
         build_native
         launch_native

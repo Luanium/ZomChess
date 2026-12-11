@@ -205,3 +205,92 @@ Tất cả bản nhạc của Kevin MacLeod ([Incompetech](https://incompetech.c
 ## 📄 Giấy Phép
 
 Dự án này được cấp phép theo AGPL-v3.0 — xem tệp [LICENSE](LICENSE) để biết chi tiết.
+
+## Architecture and development
+
+The active application uses a C++20 gameplay core and a Raylib frontend.
+
+- `src/GameState*.cpp`: state/setup, challenge I/O, environment, combat, weapons, zombie turns, frame updates, hazards and loot.
+- `src/RaylibApp.*`: application lifecycle, input and scene orchestration.
+- `src/Raylib{MainMenu,MapEditor,Playing,Board,Effects,Panel,Overlays,Splash,UiSupport}.cpp`: scene and rendering responsibilities.
+- `src/art/`: procedural board sprite atlas, style registry, palettes and animation; see [ART_STYLE.md](docs/ART_STYLE.md).
+- `src/RaylibAudioManager.cpp`: on-demand music and sound effect resource management.
+- `scripts/embed_assets.py`: generate read-only embedded assets from canonical files in `assets/` into the build tree.
+- `legacy/sfml/`: inactive historical frontend, excluded from current builds.
+- `tests/`: deterministic headless gameplay regression against original commit `832ade8`.
+
+### Linux release
+
+Requires CMake 3.14+, a C++20 compiler, Python 3, Raylib and Linux graphics/audio dependencies. Raylib defaults to `$HOME/raylib`; override `RAYLIB_ROOT` if needed.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target ZomChess -j4
+./build/ZomChess
+```
+
+The release executable embeds its required media. IPO/LTO and symbol stripping are enabled when supported; disable with `-DZOMCHESS_RELEASE_IPO=OFF` or `-DZOMCHESS_RELEASE_STRIP=OFF` when debugging.
+
+### Functional regression
+
+```sh
+cmake --build build --target zomchess_regression zomchess_art_regression -j4
+ctest --test-dir build --output-on-failure
+```
+
+The regression suite preserves isolated legacy weapon, weather, challenge and hazard snapshots and verifies the updated initialization, scent, Clever tactics and forecast-dependent turn snapshots, including RNG state. Targeted scent-navigation tests cover wall collisions, detours, reopened routes and movement constraints. This is not exhaustive UI or cross-platform testing. Web source remains available, but this maintenance release was built and verified on Linux only.
+
+### Procedural gameboard visuals
+
+The board, actors, items and terrain use code-generated pixel art. Press **F6** to cycle between Wasteland and Contrast without changing gameplay. Select the startup style with `ZOMCHESS_ART_STYLE=contrast ./build/ZomChess`. See [the art-style extension guide](docs/ART_STYLE.md) for adding new palettes, painters and motion settings. Unidentified loot remains hidden until pickup.
+
+Directional actor art now tracks the last movement or attack direction and uses semantic Step, Bite, Scratch, Knife, Grenade, Molotov, Shoot and Hit poses. Melee lunges and thrown projectiles use procedural motion curves, without changing damage, RNG or turn timing. See [ART_STYLE.md](docs/ART_STYLE.md) for the actor-painter interface.
+
+### Blind zombie scent navigation
+
+Zombies follow local scent concentrations rather than a global route planner. A lossy four-neighbor diffusion field models airflow with greatly reduced transmission through walls; it is refreshed after source or wall changes. Each zombie remembers walls it has bumped into and its own exploration history, so it can spend a movement attempt on an unfamiliar wall and later try other directions, including temporary detours away from the scent. Movement budgets, terrain effects and special abilities retain their existing rules. Full-cell visual interpolation is separate from logical movement.
+
+### Interactive tutorial
+
+Select **Interactive Tutorial** from the main menu. Ten isolated lessons introduce the blind infected, movement, stamina, loot, combat, weapons, terrain, Warp Bolt, scent shielding, weather and the six enemy types. Actual game actions unlock each next lesson; Retry and Exit are available. The scent lesson includes a training-only concentration overlay. Tutorial scenarios use fixed seeds and restore the previous menu configuration, Survival option and RNG on exit. See [training design](docs/TUTORIAL.md).
+
+
+### Balance tuning and automated play
+
+All principal gameplay balance parameters live in [src/GameConstants.h](src/GameConstants.h).
+See [docs/BALANCING.md](docs/BALANCING.md) for the namespace guide and repeatable batch-play workflow.
+
+```sh
+./build/ZomChess --bot 100 42 all build/balance_results.csv
+```
+
+This runs 100 complete games per difficulty with seeds 42–141, using the same
+gameplay core and player action validation as the interactive game. The bot
+writes per-match results to CSV and prints a summary by difficulty. No display
+or audio device is needed. The bot is a heuristic test policy, not a model of
+human win rates.
+
+### Weather forecast and atmosphere
+
+At match initialization and at the end of each enabled environment phase, a
+forecast for the next phase appears in the action panel and log. It is correct with probability 90% when
+multiple events are enabled; a single enabled event is certain. The actual
+next weather is sampled in advance with the existing configured probabilities.
+Rain, wind, heatwave and blizzard atmosphere persist visually until the next
+environment phase, without repeating hazards or blocking subsequent actions.
+
+
+### Loot reveals and Clever zombie tactics
+
+Actual Human and Clever pickups emit nonblocking, actor-attached pixel-art
+reveals. Unknown or frozen crates do not reveal their contents until
+retrieved. Clever shows each remaining equipment type and a held attachment
+when idle or walking; consumables and exhausted ammunition do not leave
+persistent markers. The shared core records pickup events without using RNG.
+
+Clever weapon decisions live in `src/CleverTactics.{h,cpp}`. The policy uses
+the existing scent-derived target approximation, evaluates eight directions
+and their ballistic consequences, compares expected damage and safety with
+moving or attacking in melee, and avoids wasting ammo at an unsuitable
+target. The shared Warp Bolt execution now supports Clever. See
+[docs/CLEVER_TACTICS.md](docs/CLEVER_TACTICS.md).

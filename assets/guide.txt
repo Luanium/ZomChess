@@ -7,7 +7,7 @@
 - Lose: your HP reaches 0, or the turn limit is exceeded.
 
 # HUMAN
-- White square icon with blinking colorful border.
+- Human is marked by a cyan corner outline (red at low HP).
 - Number in the middle = remaining HP.
 - Dots near the bottom = remaining Stamina.
 ## Actions
@@ -64,21 +64,31 @@
 - Place on current or adjacent tiles.
 - Cannot place on `Wall`, `Ice`, occupied tiles or existing mines.
 - Mine on `Fire` detonates immediately.
-- 1-tile blast radius. -1 ammo each time.
 - Triggered by: entity steps on it, Lightning, explosion, Fire, Pistol, Shotgun.
 - Same damaging effects as Grenade.
 
 # ZOMBIES
-- Square icons with different colors (see the legends).
-- Number in the middle = remaining HP.
-- Has tendency to move toward Human.
+- Each zombie type has a distinct pixel-art sprite (see the legends).
+- The HP label shows remaining HP.
+- Zombies are blind: they follow the local strength of the Human's scent rather than seeing the map or planning a perfect route.
+- Scent diffuses through air and weakens with distance. Walls greatly reduce transmission; scent can travel around their ends.
+- Longer wall barriers and multiple layers generally shield scent more strongly. A newly opened gap or destroyed wall allows more scent to pass.
+- Scent is recalculated when the Human moves or a wall changes. This is a simplified diffusion model, not a real-time simulation of wind.
+- An unknown wall can stop a movement attempt. The zombie remembers the wall and tries other directions on later actions.
+- Zombies remember their explored trail and may move sideways or away from the scent temporarily to find a way around obstacles. Destroyed walls can become available routes again.
+- Once adjacent to Human, a zombie normally stays in attack range. Existing terrain restrictions and special abilities still apply.
+- Movement limits are maximum attempts; a wall collision spends one attempt.
 - Attacks: bite (orthogonal adjacent, -2HP), scratch (diagonal adjacent, -1HP).
 - Attacking is the last action in each Zombie's turn.
 - Zombie leaves a Loot drop after dying.
 ## Clever
 - 2 HP. Moves 1 tile per turn.
 - Can pick up Loot and use Weapons.
-- Armed ones are marked with a small black triangle at the icon's top-right corner.
+- Clever Zombies show the actual weapons they carry on their sprite and equipment badges: pistol, shotgun, grenade, Molotov, mine and Warp Bolt. A badge disappears when the last corresponding charge is spent.
+- They infer the Human's location from scent, evaluate weapon directions and obstacles, and preserve ammunition if an attack is unlikely to help.
+- They may shoot through a clear firing lane, aim the shotgun cone, use a grenade when its possible landing cells offer a worthwhile attack, or throw a Molotov at a reachable non-frozen target.
+- Mines may be placed on likely approach tiles when sufficiently safe. Clever Zombies remember and avoid their own active mines.
+- Clever Zombies can use a Warp Bolt when its endpoint threatens the Human enough to justify the rift damage to themselves. A lethal melee attack takes priority over wasting ammunition.
 ## Fast
 - 2 HP. Moves 2 tiles per turn.
 - Move 1 tile per turn in Water but can still attack after that.
@@ -187,6 +197,8 @@
 - Multiple zombies dying on the same tile stack their drops.
 - Loot frozen under Ice requires an Ice Pick to retrieve.
 - Clever Zombie can pick Loot.
+- When either actor retrieves a crate, a rising pixel-art reveal identifies the item and quantity or effect, including junk. Stacked items reveal in sequence. Unretrieved and frozen loot remain unidentified.
+- Health and stamina potions are consumed immediately; only retained weapon supplies appear on Clever's persistent equipment markers.
 - Loot drops can be transformed into Corruptor Zombies.
 - Loot is destroyed by Fire, Lightning, explosion and Shotgun.
 - Picking a Loot drop returns one of the following possibilities:  
@@ -200,3 +212,36 @@
 - Molotov: +1 molotov cocktail.
 - Mine: +1 land mine.
 - WarpBolt: +1 warp charge.
+
+# Technical maintenance
+- The 2026-12-09 internal architecture and performance update does not intentionally change gameplay rules, controls or challenge file format.
+
+# Visual style and board indicators
+- Press F6 to switch between Wasteland and Contrast art styles. This is purely visual.
+- Human has a cyan corner outline (red at low HP) and stamina pips below the sprite.
+- Each entity displays HP; B means Burning, F Frozen, P Paralyzed.
+- Yellow corner outline marks the currently acting zombie. Item-specific equipment icons identify the weapons still carried by each Clever Zombie.
+- A mystery supply crate with ? marks unidentified loot; contents remain unknown until pickup.
+- Mines, grenades and weapons have pixel-art icons; movement and weapon targeting rules are unchanged.
+
+# Directional action animations
+- Human and zombies face their latest movement or attack direction. Diagonal attacks use the actual diagonal strike direction.
+- Walking smoothly interpolates across the entire tile, with the HP, stamina and status indicators following the actor. A brief bump animation signals contact with an unknown wall. Movement, stamina and terrain effects still resolve on the logical destination according to the existing rules.
+- Bite, Scratch and Knife now have wind-up, contact and recovery poses. A short recoil indicates a hit; HP and damage still resolve according to the original rules.
+- Grenade and Molotov animate their release and curved flight. The original landing tile, fuse, fire and turn rules are unchanged.
+- F6 changes art style only; animations and game rules are the same in both styles.
+
+# Interactive tutorial
+- Choose INTERACTIVE TUTORIAL in the main menu. Ten training lessons use the real gameplay controls and rules.
+- Follow the briefing and gold highlights on the board and action panel. Perform the objective to unlock Next lesson.
+- Practice movement and stamina, looting, knife, ranged weapons, explosives, ice pick, Warp Bolt, scent navigation, weather and a final field exercise featuring six zombie types.
+- During the scent lesson a gold overlay visualizes relative scent concentration; it is not shown in normal battles.
+- Retry lesson resets only the current training scenario. Exit tutorial returns to the main menu and restores your previous custom configuration and Survival setting.
+- Training uses fixed scenarios and random seeds. It does not award normal game progress, and starts from lesson one each time.
+
+# Weather forecast and ongoing atmosphere
+- At match initialization, before the first Human action, the HUD and radio log already announce the first environment forecast. At the end of each environment phase, they announce the forecast for the following phase.
+- A forecast is correct 90% of the time if multiple weather types are enabled. If only one weather type is enabled, it is certain. There is no forecast when weather is disabled.
+- Use the forecast to plan movement, combat and terrain choices. It is not a guarantee of the next event.
+- Rain, wind, heatwave and blizzard visuals continue until the next environment phase. The ambient visuals do not consume turns, repeat weather damage or block input.
+- Lightning remains a short event. Dark clouds retain their existing visibility mechanic and do not receive a new ambient particle effect.

@@ -1,0 +1,149 @@
+#pragma once
+#include "RaylibUiSupport.h"
+#include "art/BoardArt.h"
+#include "Tutorial.h"
+#include <string>
+#include <vector>
+
+class RaylibApp final {
+public:
+    RaylibApp();
+    void run();
+private:
+    static Font loadGameFont();
+    void frame();
+    void drawCenteredText(const char* text, Rectangle box, float fontSize, Color color);
+    void DrawText(const char* text, float x, float y, float size, Color color);
+    void centerViewOnHuman();
+    void drawSlider(const char* label, int* val, int minV, int maxV, float y, Color barColor);
+    void mainMenu(float dtSeconds);
+    void mapEditor();
+    void handlePlayingInput();
+    void renderBoard();
+    void renderEffects();
+    void renderScrollbars();
+    void renderPanel();
+    void renderOverlays();
+    tutorial::Session training;
+    void beginTutorial();
+    void loadTutorial(tutorial::Lesson lesson);
+    void exitTutorial();
+    bool handleTutorialInput();
+    void renderTutorial();
+    void renderTutorialBoard();
+    Rectangle tutorialBtn={60,120,260,32};
+#ifndef __EMSCRIPTEN__
+    static std::string resolveGuidePath();
+#else
+    void initWebSplash();
+    void webSplash(float dtSeconds);
+#endif
+
+    Font gameFont;
+    art::BoardArt boardArt;
+    art::ActorTrack humanArtTrack;
+    std::vector<art::ActorTrack> zombieArtTracks;
+    unsigned trackedVisualGeneration = static_cast<unsigned>(-1);
+    void updateActorArt(double now);
+    GameState state;
+    std::vector<int> lootTileCounts;
+    bool mouseClicked = false;
+    const float cellSize = GameConstants::Presentation::CELL_SIZE;
+    const float boardOffset = GameConstants::Presentation::BOARD_OFFSET;
+    static constexpr int VIEW_CELLS = GameConstants::Defaults::VIEW_CELLS;
+    int viewX = 0, viewY = 0;
+    const float scrollThickness = 12.0f;
+    const float panelX = boardOffset + VIEW_CELLS * cellSize + 30;
+
+    const float panelW = 720.0f; // wide enough for 3-per-row terrain/status legend
+    const float colW = (panelW - 20.0f) / 3.0f; // 3 equal columns for weapon grid
+    Rectangle endTurnBtn = { panelX,               boardOffset + 45, colW, 38 };
+    Rectangle guideBtn   = { panelX + colW + 10,    boardOffset + 45, colW, 38 };
+    Rectangle returnHubTopBtn = { panelX + (colW+10)*2, boardOffset + 45, colW, 38 };
+
+    Rectangle moveBtn    = { panelX,               boardOffset + 115, colW, 36 };
+    Rectangle knifeBtn   = { panelX + colW + 10,    boardOffset + 115, colW, 36 };
+    Rectangle icePickBtn = { panelX + (colW+10)*2,  boardOffset + 115, colW, 36 };
+    bool showGuide = false;
+    float guideScroll = 0.0f;
+    std::vector<GuideSection> guideSections;
+    Rectangle pistolBtn  = { panelX,               boardOffset + 160, colW, 36 };
+    Rectangle shotgunBtn = { panelX + colW + 10,    boardOffset + 160, colW, 36 };
+    Rectangle warpBoltBtn = { panelX + (colW+10)*2, boardOffset + 160, colW, 36 };
+
+    Rectangle grenadeBtn = { panelX,               boardOffset + 205, colW, 36 };
+    Rectangle molotovBtn = { panelX + colW + 10,    boardOffset + 205, colW, 36 };
+    Rectangle mineBtn    = { panelX + (colW+10)*2,  boardOffset + 205, colW, 36 };
+
+    Rectangle easyBtn   = { 60, 200, 260, 45 };
+    Rectangle mediumBtn = { 60, 255, 260, 45 };
+    Rectangle hardBtn   = { 60, 310, 260, 45 };
+    Rectangle unfairBtn = { 60, 365, 260, 45 };
+#ifndef __EMSCRIPTEN__
+    Rectangle exportBtn = { 60, 440, 125, 38 };
+    Rectangle importBtn = { 195, 440, 125, 38 };
+    Rectangle startCustomBtn = { 60, 490, 260, 40 };
+#else
+    // Same coordinates as native — layout is identical on WASM
+    Rectangle exportBtn      = { 60, 440, 125, 38 };
+    Rectangle importBtn      = { 195, 440, 125, 38 };
+    Rectangle startCustomBtn = { 60, 490, 260, 40 };
+#endif
+    Rectangle creditsBtn = { 60, 540, 260, 38 };
+#ifndef __EMSCRIPTEN__
+    Rectangle quitGameBtn = { 60, 588, 260, 40 };
+#endif
+    bool showCredits = false;
+    bool survivalMode  = false;   // survival: carry HP+ammo across waves
+    int  survivalWave  = 0;       // waves cleared so far (0 = not started)
+    int  survivalKills = 0;       // total zombie kills across all waves
+    bool endMusicPlayed   = false;
+    int  waveKills        = 0;
+    bool waveKillsCounted = false;
+    std::string ioMessage;
+    float ioMessageTimer = 0.0f;
+    bool hasImportedConfig       = false;
+    bool showImportWarnPopup     = false;
+    bool importWarnJustOpened    = false;
+    float importWarnScroll       = 0.0f;
+    GameState::ImportResult pendingImportAnalysis;
+#ifndef __EMSCRIPTEN__
+    std::string pendingImportPath;
+#endif
+
+    // ── Custom difficulty sliders (right column) ──
+    float sliderX = 400.0f;
+    float sliderW = 970.0f;
+    Vector2 mouse = {0, 0};
+    bool mouseDown = false;
+    bool suppressNextClick = true;
+    Terrain editorSelectedTerrain = Terrain::Wall;
+    bool editorPlacingZombie = false;
+    bool editorEraseZombieMode = false;
+    bool editorPlacingHuman = false;
+    bool showConfirmEraseAllZombies = false;
+    bool showConfirmResetMap = false;
+    bool showConfirmResetTerrain = false;
+    bool eraseAllZombiesJustOpened = false;
+    bool resetMapJustOpened = false;
+    bool resetTerrainJustOpened = false;
+    ZombieType editorSelectedZombieType = ZombieType::Clever;   
+
+#ifndef __EMSCRIPTEN__
+    FileBrowser saveBrowser, loadBrowser;
+#endif
+
+    bool showConfirmExitGame = false;
+    bool showConfirmReturnHub = false;
+    bool shouldQuit = false;
+#ifndef __EMSCRIPTEN__
+    bool wasFocused = true;
+    int minimizeRestorePending = 0;
+#endif
+};
+#ifdef __EMSCRIPTEN__
+extern std::string g_wasm_import_content;
+extern bool g_wasm_import_ready;
+extern "C" void js_download_text(const char* filename, const char* content);
+extern "C" void js_open_file_picker();
+#endif

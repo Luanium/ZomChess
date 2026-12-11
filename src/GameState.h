@@ -7,6 +7,7 @@
 #include <memory>
 #include <random>
 #include <queue>
+#include <deque>
 
 // Forward declaration for AudioManager
 class AudioManager;
@@ -31,14 +32,15 @@ public:
     std::vector<std::vector<bool>> mine_grid;
     std::vector<std::vector<bool>> mine_deactivated;  // Mines frozen under ice and deactivated
     Human human;
+    ai::ScentField scent_field;
     std::vector<std::unique_ptr<Zombie>> zombies;
     std::vector<FireCell> fire_cells; 
 
     int turn_limit = 50;
-    int current_turn = 1;
+    int current_turn = GameConstants::Logic::INITIAL_TURN;
     InputMode input_mode = InputMode::MoveMode;
     std::vector<GrenadeTimer> active_grenades;
-    std::vector<LogLine> logs;
+    std::deque<LogLine> logs;
     bool game_over = false;
     bool game_won = false;
 
@@ -47,17 +49,30 @@ public:
     int active_zombie_substep = 0;
     float zombie_action_timer = 0.0f;
     size_t zombie_phase_count = 0; // snapshot of zombies.size() at phase start — newly spawned zombies wait until next phase
-    const float ZOMBIE_STEP_DELAY = 0.35f;
+    const float ZOMBIE_STEP_DELAY = GameConstants::Timing::ZOMBIE_STEP_DELAY;
     float environment_action_timer = 0.0f;
-    const float ENVIRONMENT_STEP_DELAY = 0.9f;
+    const float ENVIRONMENT_STEP_DELAY = GameConstants::Timing::ENVIRONMENT_STEP_DELAY;
     bool dark_cloud_active = false;
     bool blizzard_active = false;  // true from blizzard event until next environment phase
     std::string last_environment_event = "Clear skies";
+    // Ambient weather is visual-only and never blocks input/phase advancement.
+    FXType ambient_weather = FXType::None;
+    int ambient_wind_dx=0, ambient_wind_dy=0;
+    int forecast_weather=-1;
+    const char* forecast_name() const;
+    int forecast_confidence() const;
+    void prepare_weather_forecast();
+private:
+    int pending_weather=-1;
+public:
 
+    unsigned visual_generation = 0; // reset presentation tracks at each new game
     VisualFX active_fx;
     VisualFX turn_banner_fx;
     std::vector<VisualFX> attack_animations; 
     std::vector<FloatingText> floating_texts;
+    std::vector<LootPickupFX> loot_pickup_fx;
+    void reveal_loot(int actor,Position tile,LootType type);
     IceSlideAnimation ice_slide_animation;
     std::vector<WindPushAnim> wind_push_animations;
 
@@ -84,7 +99,7 @@ public:
     std::string pending_multikill_banner;  // queued until animations finish
     int pending_multikill_count = 0;       // kill count for the pending banner
     float multikill_banner_timer = 0.0f;
-    static constexpr float MULTIKILL_BANNER_DURATION = 2.5f;
+    static constexpr float MULTIKILL_BANNER_DURATION = GameConstants::Timing::MULTIKILL_BANNER_DURATION;
 
     // Audio management
     bool music_enabled = true;
@@ -107,9 +122,15 @@ public:
     void queue_explosion(int cx, int cy, bool is_zombie_exploding = false);
     void execute_explosion_internal(int cx, int cy, bool is_zombie_exploding);
     void zombie_single_step(size_t idx);
+    int action_cost(InputMode mode) const;
+    bool can_human_act() const;
+    bool handle_board_click(int tx,int ty,float cellSize,float boardOffset);
     void handle_weapon_click(int tx, int ty, float cellSize, float boardOffset);
     void handle_warp_bolt(int dx, int dy);
+    void execute_warp_bolt(int actor,int dx,int dy);
     void start_zombie_phase();
+    void end_turn_with_banner();
+    void advance_frame(float dtSeconds, bool paused = false);
     void start_environment_phase();
     void resolve_environment_turn();
     void finish_environment_phase();
@@ -119,7 +140,7 @@ public:
     void check_fire_interactions();
     void check_mine_interactions();
     void propagate_gradual_forest_fire();
-    void set_cell_on_fire(int x, int y);
+    void set_cell_on_fire(int x, int y, int duration=GameConstants::Defaults::FIRE_DURATION);
     bool is_blocking_cell(int x, int y) const;
     bool has_living_entity_at(Position p) const;
     bool is_conductive_cell(Position p) const;

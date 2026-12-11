@@ -13,7 +13,12 @@ namespace GameConstants {
         constexpr float CLUSTER_PROB_FOREST = 0.25f; // Organic forest wood clustering probability
         constexpr float CLUSTER_PROB_WALL = 0.15f;   // Wall obstacle clustering probability
 
+        constexpr int INVALID_RATIO_WALL=10, INVALID_RATIO_WATER=10,
+            INVALID_RATIO_FOREST=20, INVALID_RATIO_DIRT=60, INVALID_RATIO_ICE=0;
         // Spawn shielding parameters
+        constexpr int HUMAN_SPAWN_ATTEMPTS = 500;
+        constexpr int TERRAIN_SEED_ATTEMPTS = 200;
+        constexpr int ZOMBIE_SPAWN_ATTEMPTS = 200;
         constexpr int SPAWN_SHIELD_RADIUS = 2;       // 5x5 shield around human spawn location
 
         // Map dimension limits (used by menu sliders)
@@ -211,6 +216,12 @@ namespace GameConstants {
     // SECTION 3: WEAPONS & COMBAT LOGIC
     // =========================================================================
     namespace Weapons {
+        constexpr int MINE_STAMINA_COST = 1;
+        constexpr int MOLOTOV_IMPACT_DAMAGE = 1;
+        constexpr int WARP_RIFT_DAMAGE = 1;
+        constexpr int SHOTGUN_KNOCKBACK_DAMAGE = 1;
+        constexpr int BLAST_WATER_RADIUS_REDUCTION = 1;
+        constexpr int BLAST_WALL_BREAK_RADIUS = 1;
         // Knife / Blade parameters
         constexpr int KNIFE_STAMINA_COST = 1;
         constexpr int KNIFE_DAMAGE = 1;
@@ -234,10 +245,6 @@ namespace GameConstants {
         // Grenade parameters
         constexpr int GRENADE_STAMINA_COST = 1;
         constexpr int GRENADE_FUSE_TURNS = 1;
-        constexpr int GRENADE_BLAST_RADIUS = 2;
-        constexpr int GRENADE_CENTER_DAMAGE = 3;
-        constexpr int GRENADE_MID_DAMAGE = 2;
-        constexpr int GRENADE_OUTER_DAMAGE = 1;
         constexpr int GRENADE_MIN_STEPS = 1;
         constexpr int GRENADE_MAX_STEPS = 6;
 
@@ -248,8 +255,7 @@ namespace GameConstants {
         constexpr int MOLOTOV_MAX_STEPS = 6;
 
         // Claymore Mine parameters
-        constexpr int MINE_EXPLOSION_RADIUS = 2;
-        constexpr int MINE_DAMAGE = 2;
+        // Mines use the same blast as a non-Exploder grenade.
 
         // Ice Pick parameters
         constexpr int ICE_PICK_STAMINA_COST_NORMAL = 1;  // Stamina cost when not frozen
@@ -278,12 +284,21 @@ namespace GameConstants {
         constexpr int BASE_HP_SICK = 2;
         constexpr int BASE_HP_CORRUPTOR = 1;
 
-        // Pathfinding AI weights
-        constexpr double AI_LAMBDA = 1.2;
-        constexpr double AI_AWAY_WEIGHT = 0.05;
-        constexpr double AI_PERPENDICULAR_WEIGHT = 0.3;
-        constexpr double AI_IDLE_WEIGHT = 0.04; // staying in place — very unlikely
-
+        // Utility of ranged attacks versus conserving ammo / following scent.
+        constexpr double CLEVER_MIN_WEAPON_SCORE = .55;
+        constexpr double CLEVER_FRIENDLY_DAMAGE_COST = .75;
+        constexpr double CLEVER_SELF_DAMAGE_COST = 2.;
+        constexpr double CLEVER_DELAYED_BLAST_WEIGHT = .65;
+        constexpr double CLEVER_MAX_FATAL_THROW_RISK = .18;
+        constexpr double CLEVER_BURN_BONUS = .65;
+        constexpr double CLEVER_LETHAL_BONUS = 2.;
+        constexpr double CLEVER_MELEE_RESERVE = .55;
+        constexpr double CLEVER_KNOCKBACK_BONUS = .20;
+        constexpr double CLEVER_MINE_APPROACH_SCORE = .70;
+        constexpr double CLEVER_MINE_DIRECT_BONUS = .20;
+        constexpr int CLEVER_MINE_TARGET_DISTANCE = 2;
+        constexpr double CLEVER_MIN_SCENT = .00001;
+        constexpr int INFECTION_TURN_DIVISOR = 2;
         // Movement
         constexpr int MOVES_PER_TURN_NORMAL = 1;
         constexpr int MOVES_PER_TURN_FAST = 2;
@@ -295,14 +310,13 @@ namespace GameConstants {
         constexpr int SCRATCH_WATER_DAMAGE = 0;
 
         // Vampire passive heal
-        constexpr int VAMPIRE_HEAL_ON_HIT = 1;
+        constexpr int VAMPIRE_HEAL_PER_DAMAGE = 1;
 
         // Exploding Zombie explosion parameters
-        constexpr int EXPLODER_RADIUS = 1;
+        // Exploder blast radius: Weapons::GRENADE_ZOMBIE_RADIUS.
 
         // Frozen turns when hit by blizzard
-        constexpr int FROZEN_TURNS_NORMAL  = 2; // Normal/Exploding/Vampire/Sick
-        constexpr int FROZEN_TURNS_FAST    = 1; // Fast sprinters thaw quicker
+        // Frozen zombies thaw when the ice melts; there is no turn countdown.
 
         // Collision damage (zombie pushed into another entity)
         constexpr int COLLISION_DAMAGE = 1;
@@ -312,6 +326,8 @@ namespace GameConstants {
     // SECTION 5: WATER MOVEMENT & TERRAIN PENALTIES
     // =========================================================================
     namespace TerrainPenalties {
+        constexpr int LAND_MOVEMENT_COST = 1;
+        constexpr int BURN_DAMAGE = 1;
         constexpr int WATER_MOVES_MAX_SPRINTER = 1;  // sprinters max moves per turn capped to 1 in water
         constexpr int WATER_MOVEMENT_COST = 2;       // stamina cost to move into water
         constexpr int FREEZE_BREAK_STAMINA_COST = 2; // stamina cost for human to break free from ice freeze
@@ -326,7 +342,7 @@ namespace GameConstants {
         // Probability of sliding when entering ice with >= SLIDE_TRIGGER_LENGTH consecutive ice ahead
         constexpr float SLIDE_CHANCE = 0.5f;
         // Probability multiplier per extra step beyond the minimum slide length
-        constexpr float SLIDE_DECAY = 0.8f;
+        constexpr float SLIDE_DECAY = 0.75f;
         // Duration of each visual step in the ice slide animation (seconds)
         constexpr float SLIDE_STEP_DURATION = 0.1f;
         // Duration of terrain transition animation (seconds)
@@ -337,6 +353,9 @@ namespace GameConstants {
     // SECTION 6: ENVIRONMENTAL STIMULI & EVENTS
     // =========================================================================
     namespace Environment {
+        constexpr double FORECAST_ACCURACY = .90;
+        constexpr float LIGHTNING_EXTRA_STRIKE_CHANCE = .75f;
+        constexpr int WEATHER_KIND_COUNT = 7;
         // Flood transition chances
         constexpr float RAIN_FLOOD_THRESHOLD_WATER_ADJACENT = 0.30f;
         constexpr float RAIN_FLOOD_THRESHOLD_ISOLATED = 0.10f;
@@ -364,6 +383,12 @@ namespace GameConstants {
     // SECTION 7: GAMEPLAY TIMING & DELAYS
     // =========================================================================
     namespace Timing {
+        constexpr float ZOMBIE_ATTACK_DELAY = .20f;
+        constexpr float FX_WARP_DURATION = 2.4f;
+        constexpr float FX_TURN_END_DURATION = 1.f;
+        constexpr float WIND_PUSH_DURATION = 3.f;
+        constexpr float MIN_ZOMBIE_STEP_DELAY = .05f;
+        constexpr float MULTIKILL_BANNER_DURATION = 2.5f;
         // Zombie phase timing
         constexpr float ZOMBIE_STEP_DELAY = 0.35f;  // Delay between zombie steps
 
@@ -446,83 +471,98 @@ namespace GameConstants {
 
         // Loot system
         constexpr int LOOT_HP_POTION_AMOUNT      = 2;   // HP restored by health potion
-        constexpr int LOOT_HP_POTION_CAP         = 20;  // Maximum HP cap when picking up health potion
         constexpr int LOOT_STAMINA_RESTORE       = 6;   // Stamina restored by stamina potion
         constexpr int LOOT_PISTOL_AMMO_AMOUNT    = 3;   // Pistol ammo gained from loot
         constexpr int LOOT_SHOTGUN_AMMO_AMOUNT   = 1;   // Shotgun ammo gained from loot
 
-        // Loot spawn probabilities (out of 100)
-        constexpr int LOOT_PROB_JUNK         = 75; // 0..74
-        constexpr int LOOT_PROB_PISTOL_AMMO  = 80; // 75..79
-        constexpr int LOOT_PROB_STAMINA_POT  = 85; // 80..84
-        constexpr int LOOT_PROB_HEALTH_POT   = 89; // 85..88
-        constexpr int LOOT_PROB_SHOTGUN_AMMO = 93; // 89..92
-        constexpr int LOOT_PROB_GRENADE      = 96; // 93..95
-        constexpr int LOOT_PROB_MOLOTOV      = 98; // 96..97
-        // Mine: 98..99 (remainder)
+
     }
 
-    // =========================================================================
-    // SECTION 9: LOGIC CONSTANTS
-    // =========================================================================
+    // Actual cumulative thresholds, per mille (roll 0..999).
+    namespace Loot {
+        constexpr int ROLL_SCALE = 1000;
+        constexpr int JUNK_END = 750;
+        constexpr int PISTOL_END = 800;
+        constexpr int STAMINA_END = 850;
+        constexpr int HEALTH_END = 890;
+        constexpr int SHOTGUN_END = 930;
+        constexpr int GRENADE_END = 960;
+        constexpr int MOLOTOV_END = 980;
+        constexpr int MINE_END = 995;
+        constexpr int EQUIPMENT_AMOUNT = 1;
+        static_assert(0<=JUNK_END && JUNK_END<=PISTOL_END && PISTOL_END<=STAMINA_END &&
+            STAMINA_END<=HEALTH_END && HEALTH_END<=SHOTGUN_END && SHOTGUN_END<=GRENADE_END &&
+            GRENADE_END<=MOLOTOV_END && MOLOTOV_END<=MINE_END && MINE_END<=ROLL_SCALE);
+    }
+
+    namespace Scent {
+        constexpr double DECAY = .94;
+        constexpr double WALL_TRANSMISSION = .08;
+        constexpr double WALL_FACE_SAMPLING = .80;
+        constexpr double REVISIT_PENALTY = 3.;
+        constexpr int RESET_DISTANCE = 3;
+        constexpr int DIFFUSION_BASE_ITERATIONS = 80;
+        constexpr int DIFFUSION_ITERATIONS_PER_DIMENSION = 4;
+    }
+
+    namespace Presentation {
+        constexpr float CELL_SIZE = 40.f;
+        constexpr float BOARD_OFFSET = 20.f;
+        constexpr double HUMAN_STEP_SECONDS = .24;
+        constexpr double ZOMBIE_STEP_SECONDS = .18;
+        constexpr float MELEE_LUNGE = 12.f;
+        constexpr int AMBIENT_RAIN_DROPS = 100;
+        constexpr int AMBIENT_WIND_STREAKS = 25;
+        constexpr int AMBIENT_SNOW_FLAKES = 60;
+        constexpr int AMBIENT_ALPHA = 74;
+        constexpr float LOOT_REVEAL_DURATION = 1.15f;
+        constexpr float LOOT_REVEAL_STAGGER = LOOT_REVEAL_DURATION;
+        constexpr float LOOT_REVEAL_ICON_SIZE = 22.f;
+        constexpr float LOOT_REVEAL_RISE = 25.f;
+        constexpr float EQUIPMENT_ICON_SIZE = 11.f;
+        constexpr float EQUIPMENT_HELD_SIZE = 15.f;
+        constexpr int LOG_MAX_LINES = 100;
+    }
+
+    namespace Bot {
+        constexpr int DEFAULT_GAMES = 100;
+        constexpr unsigned DEFAULT_SEED = 42;
+        constexpr int MAX_ACTIONS = 20000;
+        constexpr float FRAME_STEP = .10f;
+        constexpr int MAX_SETTLE_FRAMES = 20000;
+        constexpr double RISK_RADIUS = 3.;
+        constexpr double RISK_WEIGHT = 5.;
+        constexpr double LOOT_WEIGHT = 2.;
+        constexpr double VISIT_PENALTY = .35;
+        constexpr double FIRE_PENALTY = 14.;
+        constexpr double ICE_PENALTY = 3.;
+        constexpr double FAST_EXTRA_REACH = 1.;
+        constexpr double EXPLODER_RISK_MULTIPLIER = 1.4;
+        constexpr double ACTIVE_MINE_RISK = 100.;
+        constexpr double LIVE_GRENADE_RISK = 20.;
+        constexpr double LIGHTNING_WATER_RISK = 2.;
+        constexpr double BLIZZARD_WATER_RISK = 3.;
+        constexpr double KNIFE_SCORE = 11., KNIFE_KILL_BONUS=7., KNIFE_EXPLODER_PENALTY=11.;
+        constexpr double APPROACH_SCORE = 1.5, PICKUP_SCORE=5., EXTINGUISH_SCORE=18.;
+        constexpr double PISTOL_SCORE=10., SHOTGUN_TARGET_SCORE=5., SHOTGUN_CONE_SCORE=3., SHOTGUN_BASE_SCORE=5.;
+        constexpr double THROW_SELF_RISK=12., GRENADE_TARGET_SCORE=6., MOLOTOV_TARGET_SCORE=12.;
+        constexpr double WARP_RISK_THRESHOLD=5., WARP_RISK_WEIGHT=2., WARP_COST_SCORE=5.;
+        constexpr double MINE_SCORE=4., FROZEN_ESCAPE_SCORE=100., ICE_PICK_SCORE=2.;
+        constexpr int MINE_MIN_STAMINA=3;
+        constexpr double EXPLORE_SCORE=1., EXPLORE_MAX_RISK=1.;
+
+    }
+
+    // SECTION 9: SPECIAL STATUS / COLLISION RULES
     namespace Logic {
-        // Distance calculation (Chebyshev distance for grid movement)
-        constexpr int MAX_DISTANCE = 20;  // Maximum range for pistol
-
-        // Grid bounds
-        constexpr int MIN_COORD = 0;
-        constexpr int MAX_MAP_SIZE = 25;  // Maximum map dimension
-
-        // Turn phases
         constexpr int INITIAL_TURN = 1;
-
-        // Human stamina threshold
-        constexpr int STAMINA_THRESHOLD = 0;
-
-        // Zombie collision damage
-        constexpr int ZOMBIE_COLLISION_DAMAGE = 1;
-
-        // Mine explosion parameters
-        constexpr int MINE_EXPLOSION_RADIUS = 1;
-        constexpr int MINE_DAMAGE = 2;
-
-        // Explosion damage (center, mid, outer)
-        constexpr int EXPLOSION_CENTER_DAMAGE = 3;
-        constexpr int EXPLOSION_MID_DAMAGE = 2;
-        constexpr int EXPLOSION_OUTER_DAMAGE = 1;
-
-        // Shotgun recoil damage
-        constexpr int SHOTGUN_RECOIL_DAMAGE = 1;
-
-        // Water movement cost
-        constexpr int WATER_MOVEMENT_COST = 2;
-
-        // Human default stamina regen range
-        constexpr int HUMAN_STAMINA_REGEN_MIN = 1;
-        constexpr int HUMAN_STAMINA_REGEN_MAX = 6;
-
-        // Human default projectile steps range
-        constexpr int HUMAN_PROJECTILE_MIN_STEPS = 1;
-        constexpr int HUMAN_PROJECTILE_MAX_STEPS = 6;
-
-        // Human default fire damage
-        constexpr int HUMAN_FIRE_DAMAGE = 1;
-
-        // Human default recoil blocked damage
-        constexpr int HUMAN_RECOIL_BLOCKED_DAMAGE = 1;
-
-        // Human default explosion impact damage
-        constexpr int HUMAN_EXPLOSION_IMPACT_DAMAGE = 1;
-
-        // Human default zombie collision damage
-        constexpr int HUMAN_ZOMBIE_COLLISION_DAMAGE = 1;
-
-        // Human default lightning damage
-        constexpr int HUMAN_LIGHTNING_DAMAGE = 1;
-
-        // Human default sick zombie stamina penalty
         constexpr int HUMAN_SICK_ZOMBIA_STAMINA_PENALTY = 1;
+        // A blocked shotgun recoil / collision is one damage source.
+        constexpr int SHOTGUN_RECOIL_DAMAGE = Weapons::SHOTGUN_WALL_IMPACT_DAMAGE;
+        constexpr int HUMAN_RECOIL_BLOCKED_DAMAGE = Weapons::SHOTGUN_KNOCKBACK_DAMAGE;
+        constexpr int HUMAN_ZOMBIE_COLLISION_DAMAGE = Weapons::SHOTGUN_KNOCKBACK_DAMAGE;
     }
+
 }
 
 #endif // GAME_CONSTANTS_H

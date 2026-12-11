@@ -3,21 +3,19 @@
 
 #include <string>
 #include <vector>
-#ifndef RAYLIB_BUILD
-#include <imgui.h>
-#include <SFML/System/Vector2.hpp>
-#endif
+#include <cstdint>
+#include "RaylibCompatTypes.h"
 
 #include "GameConstants.h"
 
-enum class Terrain { Dirt, Water, Wall, Fire, Forest, Ice };
-enum class InputMode { MoveMode, TargetKnife, TargetPistol, TargetShotgun, TargetGrenade, TargetMolotov, TargetWarpBolt, UseIcePick, TargetMine };
-enum class ZombieType { Clever, Fast, Exploding, Vampire, Sick, Corruptor };
-enum class TurnPhase { HumanTurn, ZombieAnimating, EnvironmentAnimating };
+enum class Terrain : std::uint8_t { Dirt, Water, Wall, Fire, Forest, Ice };
+enum class InputMode : std::uint8_t { MoveMode, TargetKnife, TargetPistol, TargetShotgun, TargetGrenade, TargetMolotov, TargetWarpBolt, UseIcePick, TargetMine };
+enum class ZombieType : std::uint8_t { Clever, Fast, Exploding, Vampire, Sick, Corruptor };
+enum class TurnPhase : std::uint8_t { HumanTurn, ZombieAnimating, EnvironmentAnimating };
 
 // Added Bite and Scratch FX
-enum class FXType { None, Knife, Pistol, Shotgun, Explosion, Molotov, Bite, Scratch, Wind, Rain, DarkCloud, Lightning, Electricity, GrenadeFly, Heatwave, Blizzard, WarpBolt };
-enum class GameScene { Splash, MainMenu, Playing, MapEditor };
+enum class FXType : std::uint8_t { None, Knife, Pistol, Shotgun, Explosion, Molotov, Bite, Scratch, Wind, Rain, DarkCloud, Lightning, Electricity, GrenadeFly, Heatwave, Blizzard, WarpBolt };
+enum class GameScene : std::uint8_t { Splash, MainMenu, Playing, MapEditor };
 
 struct Position {
     int x;
@@ -91,6 +89,7 @@ struct GrenadeTimer {
     bool frozen_under_ice = false; // Bị kẹt dưới băng (ô nước bị đóng băng)
     bool thrown_by_human = true;   // true = human threw it, false = clever zombie threw it
     size_t owner_zombie_idx = 0;   // index in zombies[] if thrown_by_human == false
+    int last_fuse_turn = -1; // avoids repeated countdown during the same owner turn
 };
 
 struct FireCell {
@@ -151,6 +150,16 @@ struct VisualFX {
     std::vector<int> lightning_seeds;        // One seed per strike point
     Position warp_origin_before{0,0}; // vị trí gốc trước khi swap (visual only)
     Position warp_dest_before{0,0};   // vị trí đích trước khi swap (visual only)
+    // Presentation-only provenance. Never used for rules, RNG or challenge I/O.
+    static constexpr int NoActor = -2;
+    static constexpr int HumanActor = -1;
+    int visual_actor = NoActor;
+    Position visual_origin{0,0};
+    Position visual_direction{0,0};
+    int visual_target = NoActor;
+    int visual_damage = 0;
+    size_t visual_grenade = static_cast<size_t>(-1);
+
 };
 
 // System for dynamic floating damage/heal numbers
@@ -161,7 +170,7 @@ struct FloatingText {
     float max_duration = 1.0f;
 };
 
-enum class LootType {
+enum class LootType : std::uint8_t {
     Junk,         // Vô dụng
     HealthPotion, // +2 HP
     StaminaPotion,// Stamina về 6
@@ -173,6 +182,15 @@ enum class LootType {
     Mine          // +1 mìn
 };
 
+// Presentation-only cue. A pickup has already been resolved by the core.
+struct LootPickupFX {
+    int actor=VisualFX::HumanActor;
+    Position tile{};
+    LootType type=LootType::Junk;
+    int amount=0;
+    float age=0;
+    float delay=0;
+};
 struct LootDrop {
     Position pos;
     LootType type;

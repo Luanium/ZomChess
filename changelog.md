@@ -1,3 +1,65 @@
+## First-turn forecast, loot reveals and Clever tactics — 2026-12-10
+
+- Generate the first weather forecast during game initialization; retain the 90% accuracy rule and certain single-event configurations. Count the first resolved forecast in balance-bot statistics.
+- Add nonblocking actor-attached loot reveals for Human and Clever, including all nine loot types, quantities/effects and sequential stacked pickups. Preserve unidentified and frozen loot until pickup.
+- Render actual Clever equipment on the actor and item-specific badges for each remaining weapon type.
+- Replace random Clever weapon selection with scent-gated utility scoring across eight directions. Evaluate firing lanes, shotgun cone, throw outcomes, blast safety, mine placement and melee preference; conserve ammo when a useful attack is unavailable.
+- Support Clever Warp Bolt using the shared warp execution and retain its self-damage. Remember self-planted mines and avoid them while moving.
+- Centralize new policy and presentation settings in GameConstants.h. Update the intentional forecast/tactics regression snapshots; leave unrelated standalone snapshots unchanged.
+- Linux Release only.
+
+## Balance tooling, persistent weather and forecast
+
+- Consolidate gameplay tuning into GameConstants.h: difficulty presets, terrain and map generation, movement/stamina, combat, loot, zombie behavior, scent diffusion, weather, timings, ambient visuals and bot policy. Remove misleading duplicate/unused balance definitions and preserve active default values.
+- Share validated board actions between player UI and the automated balance bot. Add headless batch mode to the Linux executable, with seeded repeated games, action counts, win/death/timeout statistics, forecast accuracy and per-match CSV.
+- Retain rain, wind, heatwave and blizzard atmosphere until the next environment phase, in a nonblocking, clipped visual pass. Preserve the existing environment event resolution, lightning and dark-cloud visibility rules.
+- Generate the next weather forecast after the current environment phase. Correct with 90% probability when multiple weather outcomes are possible; one enabled outcome is certain. Do not reroll the scheduled actual weather.
+- Verify six functional test suites; update the nine weather-dependent turn snapshots only. Run 100 bot matches per difficulty without changing difficulty balance.
+- Linux Release only.
+
+## Wall-aware scent diffusion and interactive tutorial — 2026-12-09
+
+- Replace the direct-distance scent estimate with a lossy airflow field. Walls attenuate diffusion, longer barriers improve shielding, and gaps or destroyed walls restore transmission.
+- Zombies react to local scent concentrations while retaining obstacle and exploration memory; movement budgets and combat rules are unchanged.
+- Add a dedicated interactive training campaign with ten guided scenarios, board/control highlights, real gameplay objectives, retry and exit. Training-only scent visualization illustrates wall shielding.
+- Restore pre-tutorial configuration, Survival option and random state on exit. Reset transient FX at game initialization to prevent cross-lesson carryover.
+- Add functional checks for diffusion attenuation, changing walls, detours and all ten lesson goals. Update scent-dependent turn snapshots only. Linux Release only.
+
+## Smooth movement and blind zombie scent navigation — 2026-12-09
+
+- Interpolate the full distance between tiles for Human and zombie movement, retaining continuous position during rapid successive actions. Keep HP, stamina, status and shadow attached to the actor. Interpolate the ice-slide path without changing its gameplay timing.
+- Replace the old distance-weighted random movement with local scent pursuit, individual wall-contact memory and exploration history. An unfamiliar wall can consume a movement attempt; future attempts avoid learned walls and explore alternate routes.
+- Add a brief visual bump cue for wall contact. Zombies can temporarily move away from the scent to get around obstacles, and can use a route if a remembered wall is destroyed.
+- Preserve movement budgets, weapon rules, hazards, special abilities and challenge format. The intentional AI change can alter seeded turn outcomes; update only scent-dependent snapshots and add navigation tests.
+- Linux Release only.
+
+## Directional combat animation — 2026-12-09
+
+- Generate separate front, back and left/right actor profiles, with distinct action poses and visual-only step movement.
+- Add wind-up, contact and recovery for zombie bite/scratch and Human knife thrust; orient hit effects using the actual attacker and target direction.
+- Animate grenade/molotov anticipation, release, spinning parabolic flight, shadow, trails and touchdown. Avoid showing a second grenade at the destination before it lands.
+- Add ranged recoil and hit reactions; preserve existing damage, weapon rules, turn timing, RNG and challenge format.
+- Extend the art style interface with ActorPainter and motion curves, retaining F6 theme switching. The atlas is generated once per style; no external art assets.
+- Verify 114 gameplay snapshots, 168 base sprite frames, 1,512 directional actor frames and actor/target cue attribution. Linux Release only.
+
+## Procedural gameboard visual rework — 2026-12-09
+
+- Replace colored actor blocks with code-generated, three-frame Human and six zombie pixel sprites, with class-specific silhouettes and equipment/status cues.
+- Add textured terrain, animated water and fire, mystery supply crates, grenade and mine sprites, weapon icons, guide examples and shared map-editor previews.
+- Add pixel particles, projectile sprites, status effects, actor animation and target accents while preserving existing combat/environment FX timing.
+- Introduce the modular BoardArt atlas, semantic sprite identifiers, style palette, painter and motion settings. F6 cycles Wasteland and Contrast; no new image files or external sprite assets.
+- Preserve hidden loot, HP/stamina indicators, turn ownership and challenge format; 114 gameplay snapshots and procedural art regression pass. Linux Release only.
+
+## Internal architecture and performance maintenance — 2026-12-09
+
+- Split the gameplay core, per-frame updates, Raylib scenes, rendering and audio into responsibility-based translation units.
+- Moved generated assets to the build directory; preserved original music/font bytes and archived the inactive SFML frontend.
+- Load only the active music stream and synthesize effects on first use; release graphics and audio resources during shutdown. Reduce the splash font atlas to required glyphs.
+- Optimize terrain storage, flood-fill traversal, loot/fire checks, bounded logging, transition rendering and temporary animation allocations.
+- Enable Release IPO/LTO, dead-section elimination and symbol stripping when supported.
+- Preserve gameplay rules, controls, difficulty values, random distributions and challenge serialization. All 114 deterministic snapshots match the pre-refactor commit 832ade8.
+- Linux executable rebuilt; no Web or Windows release generated. UI and platform testing is not exhaustive.
+
 # v3.1.1
 
 ## Logic:
