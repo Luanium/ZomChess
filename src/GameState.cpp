@@ -143,7 +143,7 @@ void GameState::init_game() {
     current_turn = GameConstants::Logic::INITIAL_TURN;
     phase = TurnPhase::HumanTurn; 
     input_mode = InputMode::MoveMode;
-    kills_this_turn = 0;
+    kills_this_turn = 0;record_multi=0;record_damage=0;record_loot={};
     multikill_banner.clear();
     pending_multikill_banner.clear();
     pending_multikill_count = 0;
@@ -378,57 +378,7 @@ void GameState::init_game() {
 }
 
 void GameState::add_log(const std::string& text, ImVec4 color) { 
-    std::string out = text;
-    if (use_vietnamese) {
-        static const std::unordered_map<std::string, std::string> exact = {
-            {"Tactical Battleground initialized with dynamic safety boundaries!", "Chien truong da khoi tao thanh cong voi ranh gioi an toan dong."},
-            {"[ENV] Clear skies. Nothing happens.", "[MT] Troi quang. Khong co gi xay ra."},
-            {"-> Human is struck by lightning! -1 HP.", "-> Human bi set danh! -1 HP."},
-            {"-> Molotov landed in water. Fizzled out!", "-> Bom xang roi xuong nuoc va tat."},
-            {"-> Molotov created a fire zone!", "-> Bom xang tao ra vung lua!"},
-            {"[RADIO] Pistol shot hits no target.", "[RADIO] Phat ban luc khong trung muc tieu."}
-        };
-        auto it = exact.find(text);
-        if (it != exact.end()) out = it->second;
-        else if (text.rfind("=== HUMAN TURN ", 0) == 0 && text.find(" START ===") != std::string::npos) {
-            std::string turn = text.substr(14, text.find(" START ===") - 14);
-            out = "=== BAT DAU LUOT HUMAN " + turn + " ===";
-        } else if (text.rfind("[RADIO] Pistol round lands on Zombie #", 0) == 0) {
-            out = "[RADIO] Dan luc trung Zombie #" + text.substr(37);
-        } else if (text.rfind("[RADIO] Pistol round misses Zombie #", 0) == 0) {
-            out = "[RADIO] Dan luc hut Zombie #" + text.substr(38);
-        } else if (text.rfind("[RADIO] Blade connects with Zombie #", 0) == 0) {
-            out = "[RADIO] Dao da trung Zombie #" + text.substr(34);
-        } else if (text.rfind("[RADIO] Shotgun blast rips through Zombie #", 0) == 0) {
-            out = "[RADIO] Dan shotgun xe nat Zombie #" + text.substr(41);
-        } else if (text.rfind("[RADIO] Zombie #", 0) == 0 && text.find(" collided with Zombie #") != std::string::npos) {
-            size_t pos1 = 16;
-            size_t pos2 = text.find(" collided with Zombie #");
-            std::string z1 = text.substr(pos1, pos2 - pos1);
-            size_t pos3 = pos2 + 23;
-            size_t pos4 = text.find(". Both take 1 collision damage.");
-            std::string z2 = text.substr(pos3, pos4 - pos3);
-            out = "[RADIO] Zombie #" + z1 + " va cham voi Zombie #" + z2 + ". Ca hai nhan 1 sat thuong va dap.";
-        } else if (text.rfind("[RADIO] Shotgun recoil pushes Human back 1 tile.", 0) == 0) {
-            out = "[RADIO] Luc giat shotgun day lui Human 1 o.";
-        } else if (text.rfind("[RADIO] Recoil impact! Human loses 1 HP and the wall is destroyed.", 0) == 0) {
-            out = "[RADIO] Va dap luc giat! Human mat 1 HP va o tuong bi pha huy.";
-        } else if (text.rfind("[EXPLOSION] Wall at (", 0) == 0 && text.find(") destroyed.") != std::string::npos) {
-            size_t pos1 = 21;
-            size_t pos2 = text.find(") destroyed.");
-            std::string coords = text.substr(pos1, pos2 - pos1);
-            out = "[RADIO] Tuong tai (" + coords + ") bi pha huy boi vu no.";
-        } else if (text.rfind("[RADIO] Grenade timer expires. Detonation!", 0) == 0) {
-            out = "[RADIO] Het thoi gian no cua luu dan. Kich no!";
-        } else if (text.rfind("[FIRE] ", 0) == 0) {
-            out = "[LUA] " + text.substr(7);
-        } else if (text.rfind("[ENV] ", 0) == 0) {
-            out = "[MT] " + text.substr(6);
-        } else if (text.rfind("[SHOCK] ", 0) == 0) {
-            out = "[DIEN] " + text.substr(8);
-        }
-    }
-    logs.push_back({out, color,current_turn});
+    logs.push_back({text, color,current_turn});
 
 }
 

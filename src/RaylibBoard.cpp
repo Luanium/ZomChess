@@ -281,6 +281,19 @@ void RaylibApp::renderBoard() {
             float hw = cellSize - 6.0f;
 
             const bool alive=state.human.hp>0;
+            if(!training.active&&(state.game_over||state.game_won)){
+                float t=endingElapsed;
+                if(!alive){
+                    float fall=std::clamp(t/.65f,0.f,1.f);
+                    float rise=std::clamp((t-1.1f)/.8f,0.f,1.f);
+                    auto sprite=t<1.1f?art::Sprite::Human:art::Sprite::Clever;
+                    boardArt.draw(sprite,{hx,hy,hw,hw},0,WHITE,90.f*(t<1.1f?fall:1.f-rise));
+                }else if(state.game_won){
+                    float jump=std::abs(std::sin(std::min(t,1.8f)*3.14159265f/ .6f))*9.f;
+                    boardArt.drawActor(art::Sprite::Human,{hx,hy-jump,hw,hw},art::Facing::Down,art::Pose::Idle,int(t*8)%3);
+                    boardArt.burst({hx+hw/2,hy},std::fmod(t,.6f)/.6f,palette.gold,42,24);
+                }else boardArt.drawActor(art::Sprite::Human,{hx,hy,hw,hw},art::Facing::Down,art::Pose::Idle,0);
+            }else{
             boardArt.actor(art::Sprite::Human,{hx,hy,hw,hw},artTime,0,false,state.human.is_burning,state.human.is_frozen,state.human.is_paralyzed,humanArtTrack.sample(artTime,actionFor(VisualFX::HumanActor,state.human.pos),boardArt.motion().meleeLunge,impactFor(VisualFX::HumanActor),!external));
             float hpRatio=std::clamp(float(state.human.hp)/std::max(1,state.active_config.human_hp),0.0f,1.0f);
             Color humanMarker=hpRatio<.35f?palette.blood:palette.accent;
@@ -289,6 +302,7 @@ void RaylibApp::renderBoard() {
             int stamina=std::clamp(state.human.stamina,0,10);
             DrawRectangleRec({hx+2,hy+hw-3,30,4},palette.ink);
             for(int d=0;d<stamina;++d)DrawRectangleRec({hx+2+d*3.0f,hy+hw-3,2,3},palette.accent);
+            }
         }
     }
 
@@ -327,18 +341,20 @@ void RaylibApp::renderBoard() {
             case LootType::HealthPotion:label=TextFormat("+%d HP",reveal.amount);break;
             case LootType::StaminaPotion:label=reveal.actor==VisualFX::HumanActor?TextFormat("ST %d",reveal.amount):"+1 TURN";break;
             case LootType::Bait:label="+1 BAIT";break;
-            case LootType::Junk:label="JUNK";break;
+            case LootType::Junk:break;
             default:label=TextFormat("+%d",reveal.amount);break;
         }
         const Color color=reveal.type==LootType::Junk?palette.metal:reveal.type==LootType::HealthPotion?palette.accent:palette.gold;
-        const float labelW=float(MeasureText(label,11));
+        const bool hasLabel=label[0]!=0;
+        const float labelW=hasLabel?float(MeasureText(label,11)):0.f;
+        const float badgeH=size+(hasLabel?16.f:4.f);
         const float bw=std::max(size+6,labelW+8);
         const float bx=std::clamp(x-bw/2,boardOffset,boardOffset+VIEW_CELLS*cellSize-bw);
-        const float by=std::clamp(y-size/2-2,boardOffset,boardOffset+VIEW_CELLS*cellSize-size-16);
-        DrawRectangleRounded({bx,by,bw,size+16},.25f,4,fade(Color{12,16,24,235}));
-        DrawRectangleLinesEx({bx,by,bw,size+16},1,fade(color));
+        const float by=std::clamp(y-size/2-2,boardOffset,boardOffset+VIEW_CELLS*cellSize-badgeH);
+        DrawRectangleRounded({bx,by,bw,badgeH},.25f,4,fade(Color{12,16,24,235}));
+        DrawRectangleLinesEx({bx,by,bw,badgeH},1,fade(color));
         boardArt.draw(art::loot(reveal.type),{bx+(bw-size)/2,by+2,size,size},int(t*3),fade(WHITE));
-        DrawText(label,int(bx+(bw-labelW)/2),int(by+size+3),11,fade(color));
+        if(hasLabel)DrawText(label,int(bx+(bw-labelW)/2),int(by+size+3),11,fade(color));
         if(t<.5f)boardArt.burst({x,y},t*2,color,art::visualHash(reveal.tile.x,reveal.tile.y,unsigned(reveal.type)),12);
     }
     if(state.airstrike_flyover_remaining>0.f){
@@ -438,7 +454,7 @@ void RaylibApp::renderBoard() {
     }
 
     // ── Directional arrows around Human — always on top, never hidden by Dark Cloud ──
-    if (state.phase == TurnPhase::HumanTurn && !state.human.is_paralyzed &&
+    if (!state.game_over && !state.game_won && state.phase == TurnPhase::HumanTurn && !state.human.is_paralyzed &&
         ((state.input_mode == InputMode::MoveMode && !state.human.is_frozen) ||
          state.input_mode == InputMode::TargetKnife ||
          state.input_mode == InputMode::TargetPistol ||
@@ -506,7 +522,7 @@ void RaylibApp::renderBoard() {
 
     for(const auto& b:state.baits) if(b.x>=viewX && b.x<viewX+VIEW_CELLS && b.y>=viewY && b.y<viewY+VIEW_CELLS) boardArt.draw(art::Sprite::Bait,{(b.x-viewX)*cellSize+boardOffset+8,(b.y-viewY)*cellSize+boardOffset+8,24,24});
     // ── Mine placement highlights — shown when player selects Mine weapon ──
-    if (state.phase == TurnPhase::HumanTurn && !state.human.is_paralyzed &&
+    if (!state.game_over && !state.game_won && state.phase == TurnPhase::HumanTurn && !state.human.is_paralyzed &&
         state.input_mode == InputMode::TargetMine) {
         auto valid_mine_cells = state.get_valid_mine_cells(state.human.pos);
         float pulse = 0.55f + 0.45f * sinf((float)GetTime() * 6.0f);

@@ -280,7 +280,12 @@ void icon(Canvas& c,Sprite s,int f,const Palette& p) {
     case Sprite::WeatherUnknown:
         c.rect(5,2,6,2,metal);c.rect(10,4,2,3,metal);c.rect(7,7,4,2,metal);c.rect(7,9,2,2,metal);c.rect(7,13,2,2,hi);break;
     case Sprite::Junk:
-        outlined(c,3,4,10,9,metal,p);c.line(4,5,11,11,ink);c.line(4,11,11,5,ink);break;
+        // Worn sock: cuff, bent ankle, rounded toe and patched heel.
+        c.rect(3,1,7,9,ink);c.rect(4,8,10,5,ink);c.rect(6,12,7,2,ink);
+        c.rect(4,2,5,8,metal);c.rect(5,9,8,3,metal);c.rect(6,12,6,1,metal);
+        c.rect(4,2,5,2,hi);c.rect(4,4,5,1,shade(metal,-35));
+        c.rect(5,9,3,3,shade(metal,-40));c.rect(11,10,2,2,hi);
+        c.dot(6,6,ink);c.dot(7,7,ink);break;
     default:break;
     }
 }

@@ -1,5 +1,6 @@
 #include "Tutorial.h"
 #include <array>
+#include <algorithm>
 
 namespace tutorial {
 namespace {
@@ -16,19 +17,21 @@ constexpr std::array<LessonInfo,static_cast<int>(Lesson::Count)> lessons{{
      "Place a Mine, throw a Grenade and Molotov, then End Turn.","Throw distance is random. Stay clear of blasts and flames. Training supplies reset on Retry."},
     {"06 / Frozen","Ice can trap or slide actors. Water slows movement and limits attacks.",
      "Use Ice Pick to free yourself; then leave the water tile.","Breaking ice costs 2 stamina while frozen. Select Move to escape."},
-    {"07 / The rift","Warp Bolt swaps two tiles and their contents. Rift damage is applied after the animation.",
+    {"07 / Ice collision","Entering two or more consecutive ice tiles may cause a slide. A wall, map edge or actor can stop it.",
+     "Move right onto the marked ice. Slide into the wall and observe your turn end.","A slide is random. If you stop on the first tile, step left and try again. Collision costs the rest of your turn, not HP."},
+    {"08 / The rift","Warp Bolt swaps two tiles and their contents. Rift damage is applied after the animation.",
      "Fire Warp Bolt to the right, and wait for the rift to close.","Never fire directly into a wall: a collapsed rift kills the Human."},
-    {"08 / Follow the scent","Walls weaken scent diffusion. Longer barriers shield you better; infected learn from collisions.",
+    {"09 / Follow the scent","Walls weaken scent diffusion. Longer barriers shield you better; infected learn from collisions.",
      "End Turn twice and watch the zombie navigate the wall.","The gold overlay shows scent strength for training only. Try moving to change the scent source."},
-    {"09 / Environment","Weather can change terrain and combat: rain, wind, lightning, heat, dark clouds and blizzards.",
+    {"10 / Environment","Weather can change terrain and combat: rain, wind, lightning, heat, dark clouds and blizzards.",
      "End Turn and observe a guaranteed rain event.","Rain can extinguish fire and transform terrain. Outside training, weather is probabilistic."},
-    {"10 / Decoy","Bait emits twice your scent and persists until eaten or destroyed. Clever infected throw collected bait immediately.",
+    {"11 / Decoy","Bait emits twice your scent and persists until eaten or destroyed. Clever infected throw collected bait immediately.",
      "Throw a Bait in any direction and wait for it to land.","Costs 1 stamina. Range is random, 1-6 tiles. Use decoys to divert the horde."},
-    {"11 / Reflex defense","Reflex Stab automatically strikes a newly approaching zombie before its attack if you have stamina.",
+    {"12 / Reflex defense","Reflex Stab automatically strikes a newly approaching zombie before its attack if you have stamina.",
      "Enable Reflex, then End Turn with stamina remaining.","Each automatic strike costs 1 stamina. Already adjacent enemies do not trigger it."},
-    {"12 / Air support","Airstrike targets a 5x5 area automatically and arrives at an uncertain phase boundary.",
+    {"13 / Air support","Airstrike targets a 5x5 area automatically and arrives at an uncertain phase boundary.",
      "Call Airstrike, then End Turn until the bomb lands.","Costs 1 stamina; cooldown 5 turns. Wind shifts the bomb two tiles; darkness obscures targeting. Friendly fire is possible."},
-    {"13 / Field exercise","Clever uses gear; Fast moves twice; Exploder detonates; Vampire heals; Sick spreads disease; Corruptor clones.",
+    {"14 / Field exercise","Clever uses gear; Fast moves twice; Exploder detonates; Vampire heals; Sick spreads disease; Corruptor clones.",
      "Survive two full turns or eliminate every infected.","Use any tools. Forecasts can be wrong. Battle History reviews events; Export .zom saves a stable Human turn."}
 }};
 constexpr Position home{5,7};
@@ -65,6 +68,7 @@ void Session::load(GameState& s,Lesson next){
         case Lesson::Explosives:
             c.grenades=c.molotovs=c.mines=2;spawn({12,7},ZombieType::Fast);break;
         case Lesson::Ice:c.custom_grid[5][7]=Terrain::Ice;break;
+        case Lesson::IceSlide:c.custom_grid[6][7]=c.custom_grid[7][7]=Terrain::Ice;c.custom_grid[8][7]=Terrain::Wall;break;
         case Lesson::Warp:c.warp_charges=1;break;
         case Lesson::Scent:
             c.custom_zombie_spawns={{{10,7},ZombieType::Clever}};
@@ -107,6 +111,7 @@ bool Session::objectiveMet(const GameState& s) const {
         case Lesson::Guns:return s.human.pistol_ammo<3&&s.human.shotgun_ammo<3;
         case Lesson::Explosives:return s.human.grenades<2&&s.human.molotovs<2&&s.human.mines<2&&s.current_turn>=2&&s.phase==TurnPhase::HumanTurn;
         case Lesson::Ice:return !s.human.is_frozen&&s.grid[5][7]==Terrain::Water&&s.human.pos!=home;
+        case Lesson::IceSlide:return s.human.pos==Position{7,7}&&s.current_turn>=2&&s.phase==TurnPhase::HumanTurn&&std::any_of(s.logs.begin(),s.logs.end(),[](const auto& log){return log.text.find("Human slammed into an obstacle")!=std::string::npos||log.text.find("Human truot vao vat can")!=std::string::npos;});
         case Lesson::Warp:return s.human.warp_ammo==0&&s.human.pos==Position{14,7};
         case Lesson::Scent:return s.current_turn>=3&&s.phase==TurnPhase::HumanTurn;
         case Lesson::Weather:return s.current_turn>=2&&s.phase==TurnPhase::HumanTurn;

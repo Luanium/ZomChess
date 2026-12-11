@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "RaylibApp.h"
 #include <cstdlib>
 #include "RaylibAudioManagerReal.h"
@@ -80,10 +81,12 @@ Font RaylibApp::loadGameFont() {
 
 
     // Use the same embedded font on every platform, without system paths.
-    int codepoints[95];
-    for (int i = 0; i < 95; ++i) codepoints[i] = 32 + i;
+    std::vector<int> codepoints;
+    for(int c=32;c<=0x17f;++c)codepoints.push_back(c);
+    for(int c=0x1ea0;c<=0x1ef9;++c)codepoints.push_back(c);
+    for(int c: {0x1a0,0x1a1,0x1af,0x1b0,0x2013,0x2014,0x2500})codepoints.push_back(c);
     Font gameFont = LoadFontFromMemory(".ttf", font_noto_bold_ttf,
-        static_cast<int>(font_noto_bold_ttf_len), 32, codepoints, 95);
+        static_cast<int>(font_noto_bold_ttf_len), 32, codepoints.data(), int(codepoints.size()));
     if (gameFont.texture.id == 0) gameFont = GetFontDefault();
     SetTextureFilter(gameFont.texture, TEXTURE_FILTER_BILINEAR);
 
@@ -96,6 +99,8 @@ Font RaylibApp::loadGameFont() {
 }
 
 RaylibApp::RaylibApp() : gameFont(loadGameFont()) {
+    archive.load();
+    state.use_vietnamese=localization::loadLanguage();
     const char* artName = std::getenv("ZOMCHESS_ART_STYLE");
     boardArt.init(art::style(artName ? artName : "contrast"));
 #ifdef __EMSCRIPTEN__
@@ -118,10 +123,20 @@ RaylibApp::RaylibApp() : gameFont(loadGameFont()) {
 #endif
     SetExitKey(KEY_NULL);
 }
+bool RaylibApp::drawCheckbox(Vector2 mouse,bool clicked,float x,float y,bool checked,const char* label,int fontSize){
+    ::drawCheckbox(mouse,false,x,y,checked,"",fontSize);
+    auto text=localization::translate(label?label:"",state.use_vietnamese);
+    DrawTextEx(gameFont,text.c_str(),{x+30,y+(22-fontSize)/2.f},float(fontSize),1,RAYWHITE);
+    return clicked&&CheckCollisionPointRec(mouse,{x,y,30+MeasureTextEx(gameFont,text.c_str(),float(fontSize),1).x,22});
+}
 void RaylibApp::DrawText(const char* text, float x, float y, float size, Color color) {
-    DrawTextEx(gameFont, text, {x,y}, size, 1.0f, color);
+    auto localized=localization::translate(text,state.use_vietnamese);
+    DrawTextEx(gameFont, localized.c_str(), {x,y}, size, 1.0f, color);
 }
 void RaylibApp::drawCenteredText(const char* text, Rectangle box, float fontSize, Color color) {
+    auto localized=localization::translate(text,state.use_vietnamese);
+    text=localized.c_str();
+    while(fontSize>11 && MeasureTextEx(gameFont,text,fontSize,1).x>box.width-6)--fontSize;
     Vector2 sz = MeasureTextEx(gameFont, text, fontSize, 1.0f);
     float tx = box.x + (box.width - sz.x) / 2.0f;
     float ty = box.y + (box.height - sz.y) / 2.0f;
@@ -148,7 +163,6 @@ void RaylibApp::frame() {
         bool closeRequested = WindowShouldClose();
         float dtSeconds = GetFrameTime();
         AudioManager::getInstance().updateMusic();
-        if(state.current_scene!=GameScene::Playing)AudioManager::getInstance().updateZombieAmbience(false);
         if(paletteTogglePending||IsKeyPressed(KEY_F6)){
             paletteTogglePending=false;
             boardArt.init(art::nextStyle(boardArt.name()));
@@ -209,7 +223,7 @@ void RaylibApp::frame() {
 #ifdef __EMSCRIPTEN__
     if (state.current_scene == GameScene::Splash) { webSplash(dtSeconds); return; }
 #endif
-    if (state.current_scene == GameScene::MainMenu) { mainMenu(dtSeconds); return; }
+    if (state.current_scene == GameScene::MainMenu) { endingElapsed=0.f; mainMenu(dtSeconds); return; }
     if (state.current_scene == GameScene::MapEditor) { mapEditor(); return; }
     bool fileModal=showHistory;
     if(showHistory&&IsKeyPressed(KEY_ESCAPE)){showHistory=false;mouseClicked=false;}
@@ -226,10 +240,11 @@ void RaylibApp::frame() {
 #endif
     if(!fileModal)state.advance_frame(dtSeconds, showConfirmReturnHub || showConfirmExitGame || (training.active&&training.complete));
     if(training.active&&!fileModal)training.update(state);
-    AudioManager::getInstance().updateZombieAmbience(
-        state.current_scene==GameScene::Playing&&state.phase==TurnPhase::ZombieAnimating
-        &&state.sfx_enabled&&!state.game_over&&!state.game_won&&!fileModal
-        &&!showGuide&&!showConfirmReturnHub&&!showConfirmExitGame&&!(training.active&&training.complete));
+    if(!training.active&&(state.game_over||state.game_won)){
+        if(endingElapsed==0.f)centerViewOnHuman();
+        if(!fileModal&&!showConfirmExitGame&&!showConfirmReturnHub)
+            endingElapsed+=dtSeconds;
+    }else endingElapsed=0.f;
     BeginDrawing();
     ClearBackground({17,21,19,255});
     renderBoard();

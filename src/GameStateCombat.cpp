@@ -226,7 +226,7 @@ void GameState::execute_explosion_internal(int cx, int cy, bool is_zombie_explod
     }
 
     if (human_extra_damage > 0) {
-        { const int oldHp=human.hp; human.hp = std::max(0, human.hp - human_extra_damage); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
+        { const int oldHp=human.hp; human.hp = std::max(0, human.hp - human_extra_damage); if(oldHp>human.hp)record_damage+=oldHp-human.hp; if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
         floating_texts.push_back({human.pos, -human_extra_damage, 1.0f, 1.0f});
         add_log("-> Human total explosion damage: -" + std::to_string(human_extra_damage) + " HP.", ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
     }

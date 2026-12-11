@@ -39,6 +39,13 @@ def main():
             out.write("    " + ", ".join(f"static_cast<char>(0x{byte:02x})" for byte in guide[offset:offset+16]) + ",\n")
         out.write("};\n")
 
+    vi = (args.assets / "guide_vi.txt").read_bytes() + b"\0"
+    with (args.output / "embedded" / "guide_txt.h").open("a", encoding="ascii") as out:
+        out.write("inline constexpr char EMBEDDED_GUIDE_VI_TXT[] = {\n")
+        for offset in range(0, len(vi), 16):
+            out.write("    " + ", ".join(f"static_cast<char>(0x{byte:02x})" for byte in vi[offset:offset+16]) + ",\n")
+        out.write("};\n")
+
 
 if __name__ == "__main__":
     main()

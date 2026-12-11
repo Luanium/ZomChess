@@ -6,8 +6,8 @@ the guidance panel, input routing, highlighting and training-only scent
 overlay. The normal gameplay engine executes movement, weapons, terrain,
 weather and zombie turns. Tutorial progress is not persisted across launches.
 
-The ten lesson sequence is Move, Loot, Knife, Guns, Explosives, Ice, Warp,
-Scent, Weather, Finish. New lessons reset the practice board, resources and
+The fourteen lesson sequence is Move, Loot, Knife, Guns, Explosives, Ice, IceSlide, Warp,
+Scent, Weather, Bait, Reflex, Airstrike, Finish. New lessons reset the practice board, resources and
 seed. A player may retry the current lesson without losing earlier lesson
 progress, or exit and start a normal game with the previous configuration.
 Next is enabled only after the actual lesson goal is satisfied.
@@ -36,4 +36,6 @@ zomchess_art_regression -j4` followed by `ctest --test-dir build
 --output-on-failure`.
 
 ## v4.0.0 additions
-Lessons 10–12 introduce Bait, Reflex Stab and Airstrike using real controls. The final field exercise is lesson 13 and introduces Battle History, forecasts and snapshot export.
+Lessons 11–13 introduce Bait, Reflex Stab and Airstrike using real controls. The final field exercise is lesson 14 and introduces Battle History, forecasts and snapshot export.
+
+Lesson 7 uses a two-tile ice strip ending at a wall. The player retries the approach if the random slide does not occur, then observes the automatic end of the human turn after collision.

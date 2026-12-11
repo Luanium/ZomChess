@@ -1,6 +1,9 @@
 #ifndef TYPES_H
 #define TYPES_H
 
+#include <array>
+#include <algorithm>
+#include <cstddef>
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -185,6 +188,23 @@ enum class LootType : std::uint8_t {
     Bait
 };
 
+// Counts actual Human pickups, independent of presentation and starting inventory.
+struct LootRecord {
+    std::array<int,10> counts{};
+    int sockStreak=0, bestSockStreak=0, usefulStreak=0, bestUsefulStreak=0;
+    void pickup(LootType type){
+        ++counts[static_cast<size_t>(type)];
+        if(type==LootType::Junk){++sockStreak;usefulStreak=0;}
+        else{++usefulStreak;sockStreak=0;}
+        bestSockStreak=std::max(bestSockStreak,sockStreak);
+        bestUsefulStreak=std::max(bestUsefulStreak,usefulStreak);
+    }
+    void append(const LootRecord& other){
+        for(size_t i=0;i<counts.size();++i)counts[i]+=other.counts[i];
+        bestSockStreak=std::max(bestSockStreak,other.bestSockStreak);
+        bestUsefulStreak=std::max(bestUsefulStreak,other.bestUsefulStreak);
+    }
+};
 // Presentation-only cue. A pickup has already been resolved by the core.
 struct LootPickupFX {
     int actor=VisualFX::HumanActor;

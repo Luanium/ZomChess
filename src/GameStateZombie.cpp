@@ -137,7 +137,7 @@ void GameState::start_zombie_phase() {
     // Burning persists until extinguished by Water tile or heavy rain.
     // At end of human turn, if still burning, take 1 HP damage (burning is NOT cleared).
     if (human.is_burning) {
-        { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::TerrainPenalties::BURN_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
+        { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::TerrainPenalties::BURN_DAMAGE); if(oldHp>human.hp)record_damage+=oldHp-human.hp; if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
         floating_texts.push_back({human.pos, -GameConstants::TerrainPenalties::BURN_DAMAGE, 1.0f, 1.0f});
         add_log("[FIRE] Human suffered 1 Burn Damage!", ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
     }
@@ -159,6 +159,7 @@ void GameState::start_zombie_phase() {
 
 
     resolve_airstrike(0); resolve_airstrike(3);
+    if(sfx_enabled) sfx("turn_end");
     phase = TurnPhase::ZombieAnimating; 
     active_zombie_idx = 0; 
     active_zombie_substep = 0; 
@@ -392,7 +393,7 @@ void GameState::update_zombie_logic(float dt) {
                     }
                 }
                 
-                { const int oldHp=human.hp; human.hp = std::max(0, human.hp - dmg); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
+                { const int oldHp=human.hp; human.hp = std::max(0, human.hp - dmg); if(oldHp>human.hp)record_damage+=oldHp-human.hp; if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
 
                 floating_texts.push_back({human.pos, -dmg, 1.0f, 1.0f});
                 atk_fx.visual_actor = static_cast<int>(active_zombie_idx);

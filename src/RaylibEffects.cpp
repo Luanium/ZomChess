@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "RaylibApp.h"
 #include "RaylibAudioManagerReal.h"
 #include <algorithm>
@@ -282,6 +283,7 @@ void RaylibApp::renderEffects() {
         float bannerCX = boardOffset + VIEW_CELLS * cellSize * 0.5f;
         float bannerCY = boardOffset + VIEW_CELLS * cellSize * 0.5f;
         std::string bannerStr = state.turn_banner_fx.banner_text.empty() ? "YOUR TURN" : state.turn_banner_fx.banner_text;
+        bannerStr=localization::translate(bannerStr,state.use_vietnamese);
         float fontSize = state.turn_banner_fx.banner_text.empty() ? 56.0f : 36.0f;
         Vector2 sz = MeasureTextEx(gameFont, bannerStr.c_str(), fontSize, 1.0f);
         unsigned char a = 255;
@@ -309,11 +311,12 @@ void RaylibApp::renderEffects() {
 
         float bannerCX = boardOffset + VIEW_CELLS * cellSize * 0.5f;
         float bannerCY = boardOffset + VIEW_CELLS * cellSize * 0.5f - 22.0f;
-        Vector2 sz = MeasureTextEx(gameFont, state.multikill_banner.c_str(), 44.0f, 1.0f);
-        DrawTextEx(gameFont, state.multikill_banner.c_str(), Vector2{bannerCX - sz.x/2 + 2, bannerCY - sz.y/2 + 2}, 44.0f, 1.0f, Color{0, 0, 0, (unsigned char)(a * 0.6f)});
-        DrawTextEx(gameFont, state.multikill_banner.c_str(), Vector2{bannerCX - sz.x/2, bannerCY - sz.y/2}, 44.0f, 1.0f, textCol);
+        auto multi=localization::translate(state.multikill_banner,state.use_vietnamese);
+        Vector2 sz = MeasureTextEx(gameFont, multi.c_str(), 44.0f, 1.0f);
+        DrawTextEx(gameFont, multi.c_str(), Vector2{bannerCX - sz.x/2 + 2, bannerCY - sz.y/2 + 2}, 44.0f, 1.0f, Color{0, 0, 0, (unsigned char)(a * 0.6f)});
+        DrawTextEx(gameFont, multi.c_str(), Vector2{bannerCX - sz.x/2, bannerCY - sz.y/2}, 44.0f, 1.0f, textCol);
 
-        std::string sub = TextFormat("%d kills in one action", k);
+        std::string sub = localization::translate(TextFormat("%d kills in one action", k),state.use_vietnamese);
         Vector2 subSz = MeasureTextEx(gameFont, sub.c_str(), 18.0f, 1.0f);
         DrawTextEx(gameFont, sub.c_str(), Vector2{bannerCX - subSz.x/2, bannerCY + 22 - subSz.y/2}, 18.0f, 1.0f, Color{255, 210, 60, a});
     }

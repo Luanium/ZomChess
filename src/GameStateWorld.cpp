@@ -16,6 +16,7 @@ void GameState::check_victory_conditions() {
             kills_this_turn++;
         }
     }
+    record_multi=std::max(record_multi,kills_this_turn);
     // Queue multikill banner only when new kills just happened this call,
     // and only if no banner is already pending or actively displaying.
     if (kills_this_turn >= 2 &&
@@ -98,7 +99,7 @@ void GameState::propagate_gradual_forest_fire() {
     }
     
     if (!to_catch_fire.empty()) {
-        add_log(tr("[FIRE] Forest wildfire spreads gradually to " + std::to_string(to_catch_fire.size()) + " forest cells!",
+        add_log(tr("[FIRE] Grass fire spreads gradually to " + std::to_string(to_catch_fire.size()) + " grass cells!",
                    "[FIRE] Lua rung lan tu tu sang " + std::to_string(to_catch_fire.size()) + " o rung tiep theo!"), ImVec4(1.0f, 0.45f, 0.1f, 1.0f));
         for (const auto& p : to_catch_fire) {
             grid[p.x][p.y] = Terrain::Fire;
@@ -127,14 +128,14 @@ void GameState::propagate_gradual_forest_fire() {
             if (human.hp > 0 && human.pos == p) {
                 if (!human.is_burning) {
                     human.is_burning = true;
-                    add_log(tr("[FIRE] Human is caught in the forest wildfire! Started burning.", "[FIRE] Human bi mac ket trong dam chay rung! Bat dau thieu dot."), ImVec4(1.0f, 0.3f, 0.0f, 1.0f));
+                    add_log(tr("[FIRE] Human is caught in the grass fire! Started burning.", "[FIRE] Human bi mac ket trong dam chay rung! Bat dau thieu dot."), ImVec4(1.0f, 0.3f, 0.0f, 1.0f));
                 }
             }
             for (auto& z : zombies) {
                 if (z->hp > 0 && z->pos == p) {
                     if (!z->is_burning) {
                         z->is_burning = true;
-                        add_log(tr("[FIRE] " + z->name + " is caught in the forest wildfire! Started burning.", "[FIRE] " + z->name + " bi mac ket trong dam chay rung! Bat dau thieu dot."), ImVec4(1.0f, 0.3f, 0.0f, 1.0f));
+                        add_log(tr("[FIRE] " + z->name + " is caught in the grass fire! Started burning.", "[FIRE] " + z->name + " bi mac ket trong dam chay rung! Bat dau thieu dot."), ImVec4(1.0f, 0.3f, 0.0f, 1.0f));
                     }
                 }
             }

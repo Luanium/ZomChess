@@ -20,7 +20,7 @@ public:
     bool human_sick_stamina_penalty = false;
     
     std::string tr(const std::string& en, const std::string& vi) const {
-        return use_vietnamese ? vi : en;
+        (void)vi; return en; // canonical event text; translated at presentation
     }
     
     char export_filename[64] = "my_custom_challenge.zom";
@@ -108,6 +108,8 @@ public:
 
     // Multi-kill tracking (reset each substep)
     int kills_this_turn = 0;
+    int record_multi=0, record_damage=0;
+    LootRecord record_loot;
     std::string multikill_banner;          // currently displayed banner
     std::string pending_multikill_banner;  // queued until animations finish
     int pending_multikill_count = 0;       // kill count for the pending banner

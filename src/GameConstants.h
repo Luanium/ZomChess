@@ -346,7 +346,7 @@ namespace GameConstants {
     // =========================================================================
     namespace Environment {
         constexpr double FORECAST_ACCURACY = .90;
-        constexpr float LIGHTNING_EXTRA_STRIKE_CHANCE = .75f;
+        constexpr float LIGHTNING_EXTRA_STRIKE_CHANCE = .85f;
         constexpr int WEATHER_KIND_COUNT = 7;
         // Flood transition chances
         constexpr float RAIN_FLOOD_THRESHOLD_WATER_ADJACENT = 0.30f;

@@ -44,7 +44,9 @@ void RaylibApp::handlePlayingInput() {
                     guideScroll = 0.0f;
     #ifndef __EMSCRIPTEN__
                     // Reload from disk so edits to guide.txt are reflected immediately
-                    guideSections = loadGuide(resolveGuidePath());
+                    guideSections = loadGuide(resolveGuidePath(),state.use_vietnamese);
+    #else
+                    guideSections = loadGuide("",state.use_vietnamese);
     #endif
                 } else if (CheckCollisionPointRec(mouse, returnHubTopBtn)) {
                     showConfirmReturnHub = true;

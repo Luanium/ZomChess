@@ -42,7 +42,7 @@ void GameState::advance_frame(float dtSeconds, bool paused) {
                 if (expired == FXType::WarpBolt && !pending_warp_damage_positions.empty()) {
                     for (const auto& p : pending_warp_damage_positions) {
                         if (human.hp > 0 && human.pos == p) {
-                            { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Weapons::WARP_RIFT_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
+                            { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Weapons::WARP_RIFT_DAMAGE); if(oldHp>human.hp)record_damage+=oldHp-human.hp; if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
                             floating_texts.push_back({p, -GameConstants::Weapons::WARP_RIFT_DAMAGE, 1.0f, 1.0f});
                             add_log(tr("[WARP] Human is shaken by the rift! -1 HP.",
                                                    "[WARP] Nguoi bi chan dong boi ho khong gian! -1 HP."),

@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "RaylibApp.h"
 #include "RaylibAudioManagerReal.h"
 #include <algorithm>
@@ -11,7 +12,7 @@
 void RaylibApp::mainMenu(float dtSeconds) {
     const Color ink{220,222,204,255}, muted{145,153,130,255}, olive{158,174,113,255};
     const Color amber{192,154,91,255}, rust{182,99,77,255};
-    const bool modal=showCredits||showConfirmExitGame||showImportWarnPopup
+    const bool modal=showRecords||showCredits||showConfirmExitGame||showImportWarnPopup
 #ifndef __EMSCRIPTEN__
         ||saveBrowser.is_open||loadBrowser.is_open
 #endif
@@ -25,6 +26,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
     exportBtn={42,436,144,36}; importBtn={192,436,144,36};
     startCustomBtn={42,480,294,36};
     creditsBtn={42,570,144,34};
+    Rectangle recordsBtn={42,522,294,36};
 #ifndef __EMSCRIPTEN__
     quitGameBtn={192,570,144,34};
 #endif
@@ -62,7 +64,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         loadBrowser.open(FileBrowser::Mode::Open, "my_custom_challenge.zom"); mouseClicked=false;
                     }
                     if (hasImportedConfig && CheckCollisionPointRec(mouse, startCustomBtn)) {
-                        summaryTurn=0;showHistory=false;state.start_imported_game();
+                        beginRecord(true);summaryTurn=0;showHistory=false;state.start_imported_game();
                         centerViewOnHuman();
                         state.current_scene = GameScene::Playing;
                         AudioManager::getInstance().playMusic("battle");
@@ -84,7 +86,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         ioMessageTimer = 6.0f;
                     }
                     if (hasImportedConfig && CheckCollisionPointRec(mouse, startCustomBtn)) {
-                        summaryTurn=0;showHistory=false;state.start_imported_game();
+                        beginRecord(true);summaryTurn=0;showHistory=false;state.start_imported_game();
                         centerViewOnHuman();
                         state.current_scene = GameScene::Playing;
                         AudioManager::getInstance().playMusic("battle");
@@ -92,6 +94,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         waveKills = 0; waveKillsCounted = false; endMusicPlayed = false;
                     }
     #endif
+                    if(hubClick&&CheckCollisionPointRec(mouse,recordsBtn)){showRecords=true;recordsScroll=0;mouseClicked=false;}
                     if (CheckCollisionPointRec(mouse, creditsBtn)) {
                         showCredits = true;
                     }
@@ -115,6 +118,10 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 DrawText("ZomChess",42,39,42,ink);
                 DrawText("TACTICAL SURVIVAL",44,86,14,muted);
                 DrawText(GameConstants::GAME_VERSION,270,90,12,muted);
+                Rectangle langBtn{240,45,96,26};
+                DrawRectangleRec(langBtn,Color{34,42,34,255});
+                drawCenteredText(state.use_vietnamese?"VI / EN":"EN / VI",langBtn,13,ink);
+                if(hubClick&&CheckCollisionPointRec(mouse,langBtn)){state.use_vietnamese=!state.use_vietnamese;localization::saveLanguage(state.use_vietnamese);}
                 auto hubButton=[&](Rectangle r,const char* label,Color accent,bool enabled=true,bool primary=false){
                     bool hover=enabled&&!modal&&CheckCollisionPointRec(mouse,r);
                     Color fill=enabled?(hover?Color{59,69,47,255}:primary?Color{48,59,37,255}:Color{34,42,34,255}):Color{29,33,30,255};
@@ -173,10 +180,11 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 hubButton(importBtn,"Import .zom",olive);
                 hubButton(startCustomBtn,"Start Imported Game",olive,hasImportedConfig,true);
                 if(!ioMessage.empty()){
-                    BeginScissorMode(42,522,294,36);
-                    DrawText(ioMessage.c_str(),42,530,13,amber);
+                    BeginScissorMode(390,76,962,24);
+                    DrawText(ioMessage.c_str(),390,80,13,amber);
                     EndScissorMode();
                 }
+                hubButton(recordsBtn,"Survivor Records",olive);
                 hubButton(creditsBtn,"Credits",muted);
 #ifndef __EMSCRIPTEN__
                 hubButton(quitGameBtn,"Quit Game",rust);
@@ -438,7 +446,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                             ? Color{ (unsigned char)(tcFull[i].r/3), (unsigned char)(tcFull[i].g/3), (unsigned char)(tcFull[i].b/3), 255 }
                             : tcFull[i];
                     }
-                    const char* tl[5] = { "Dirt", "Wall", "Water", "Forest", "Ice" };
+                    const char* tl[5] = { "Dirt", "Wall", "Water", "Grass", "Ice" };
                     const art::Sprite ts[]={art::Sprite::Dirt,art::Sprite::Wall,art::Sprite::Water,art::Sprite::Forest,art::Sprite::Ice};
 
                     if (terrainRatioLocked) {
@@ -690,7 +698,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 hubButton(launchBtn,overflow?"TOO MANY ZOMBIES":"LAUNCH GAME",olive,!overflow,true);
                 if (!overflow && hubClick && CheckCollisionPointRec(mouse, launchBtn)) {
                     survivalWave=0;survivalKills=0;waveKills=0;waveKillsCounted=false;endMusicPlayed=false;
-                    summaryTurn=0;showHistory=false;state.init_game();
+                    beginRecord(false);summaryTurn=0;showHistory=false;state.init_game();
                     centerViewOnHuman();
                     state.current_scene = GameScene::Playing;
                     AudioManager::getInstance().playMusic("battle");
@@ -932,7 +940,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     DrawRectangleLinesEx(cpopup, 2, Color{67,78,59,255}); DrawRectangle(int(cpopup.x),int(cpopup.y),int(cpopup.width),3,Color{158,174,113,255});
                     DrawText("CREDITS", (int)cpopup.x + 20, (int)cpopup.y + 15, 22, Color{230,210,100,255});
 
-                    DrawText("Created by: Phan Anh Luan", (int)cpopup.x + 20, (int)cpopup.y + 60, 18, Color{255,220,90,255});
+                    DrawText("Created by: Anh Luan PHAN", (int)cpopup.x + 20, (int)cpopup.y + 60, 18, Color{255,220,90,255});
                     DrawText("Music: Kevin MacLeod (incompetech.com) - CC BY 4.0", (int)cpopup.x + 20, (int)cpopup.y + 90, 15, Color{180,180,180,255});
                     DrawText(TextFormat("Version: %s", GameConstants::GAME_VERSION), (int)cpopup.x + 20, (int)cpopup.y + 115, 15, Color{150,150,150,255});
 
@@ -955,6 +963,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     }
                 }
 
+                if(showRecords)renderRecords();
                 EndDrawing();
 }
 
@@ -1094,3 +1103,105 @@ void RaylibApp::drawFileBrowser(FileBrowser& fb, const char* title) {
                     }
                 }
 #endif
+
+void RaylibApp::beginRecord(bool imported){
+ recordSaved=false;newRecord=false;newMedals=0;runTurns=runAir=runMulti=runDamage=0;runLoot={};
+ recordMode=imported?6:5;
+ if(!imported){
+  GameState preset;
+  for(int i=0;i<5;++i){preset.apply_quick_difficulty(i);if(records::configKey(preset.active_config)==records::configKey(state.active_config)){recordMode=i;break;}}
+ }
+ // Only unmodified preset survival runs qualify for the ranked survival table.
+ if(survivalMode)recordMode=recordMode<5?7:recordMode==6?9:8;
+}
+void RaylibApp::saveRecord(bool survivalFinished){
+ if(recordSaved||training.active)return;
+ recordSaved=true;
+ records::Run r;
+ r.date=std::time(nullptr);r.mode=recordMode;r.won=state.game_won&&!state.game_over;
+ r.kills=waveKills+(survivalFinished?survivalKills:0);
+ r.turns=runTurns+std::min(state.current_turn,state.turn_limit);r.hp=std::max(0,state.human.hp);
+ r.air=runAir+state.airstrike_calls;r.multi=std::max(runMulti,state.record_multi);
+ r.loot=runLoot;r.loot.append(state.record_loot);
+ r.damage=runDamage+state.record_damage;r.limit=state.turn_limit;
+ r.waves=survivalFinished?survivalWave+r.won:0;
+ r.score=survivalFinished?std::max(0,r.kills*100+r.waves*500+r.hp*20-r.air*GameConstants::Weapons::AIRSTRIKE_SCORE_PENALTY):state.achievement_score();
+ auto before=archive.medals();
+ newRecord=std::none_of(archive.runs.begin(),archive.runs.end(),[&](const auto& old){return old.mode==r.mode&&old.score>=r.score;});
+ archive.runs.push_back(r);auto after=archive.medals();
+ for(size_t i=0;i<after.size();++i)if(before[i].value<before[i].target&&after[i].value>=after[i].target)++newMedals;
+ if(!archive.save()){newRecord=false;newMedals=0;}
+}
+void RaylibApp::renderRecords(){
+ const bool vi=state.use_vietnamese;
+ auto tr=[&](const char* en,const char* vn){return vi?vn:en;};
+ Color ink{220,222,204,255},olive{158,174,113,255},gold{230,195,100,255},muted{145,153,130,255};
+ DrawRectangle(0,0,1400,654,Color{0,0,0,185});
+ DrawRectangle(180,28,1040,598,Color{25,31,27,255});DrawRectangleLinesEx({180,28,1040,598},2,olive);
+ auto button=[&](Rectangle r,const char* label,bool active=false){
+  DrawRectangleRec(r,active?Color{68,82,52,255}:Color{34,42,34,255});DrawRectangleLinesEx(r,1,olive);drawCenteredText(label,r,16,ink);
+  return !confirmRecordsReset&&mouseClicked&&CheckCollisionPointRec(mouse,r);
+ };
+ DrawText(tr("SURVIVOR RECORDS","HỒ SƠ SINH TỒN"),204,44,26,olive);
+ if(button({1090,42,108,32},tr("Close","Đóng"))){showRecords=false;suppressNextClick=true;return;}
+ if(button({880,42,198,32},tr("Reset all records","Xóa toàn bộ hồ sơ"))){confirmRecordsReset=true;mouseClicked=false;}
+ long long kills=0,wins=0;for(const auto& r:archive.runs){kills+=r.kills;wins+=r.won;}
+ DrawText(TextFormat("%s: %d   %s: %lld   %s: %lld",tr("Runs","Số trận"),int(archive.runs.size()),tr("Wins","Thắng"),wins,tr("Eliminated","Đã hạ"),kills),204,84,18,ink);
+ const char* tabs[]={tr("Leaderboard","Xếp hạng"),tr("Achievements","Chiến tích"),tr("History","Lịch sử")};
+ for(int i=0;i<3;++i)if(button({204.f+i*220,118,210,34},tabs[i],recordsTab==i)){recordsTab=i;recordsScroll=0;}
+ const char* modes[]={tr("Easy","Dễ"),tr("Normal","Thường"),tr("Hard","Khó"),tr("Nightmare","Ác mộng"),tr("Unfair","Bất công"),tr("Custom","Tùy chỉnh"),tr("Imported","Nhập"),tr("Survival","Sinh tồn"),tr("Custom survival","Sinh tồn tùy chỉnh"),tr("Imported survival","Sinh tồn nhập")};
+ if(recordsTab!=1)for(int i=0;i<10;++i)if(button({204.f+(i%5)*198,164.f+(i/5)*32,192,30},modes[i],recordsFilter==i)){recordsFilter=i;recordsScroll=0;}
+ int top=recordsTab==1?168:234;
+ int maxRows=recordsTab==1?5:10;
+ auto medals=archive.medals();std::vector<records::Run> rows;
+ for(const auto& r:archive.runs)if(r.mode==recordsFilter)rows.push_back(r);
+ if(recordsTab==0)std::stable_sort(rows.begin(),rows.end(),[](const auto& a,const auto& b){return a.score>b.score;});else std::reverse(rows.begin(),rows.end());
+ int count=recordsTab==1?int(medals.size()):int(rows.size());
+ recordsScroll=std::clamp(recordsScroll-(confirmRecordsReset?0:int(GetMouseWheelMove())),0,std::max(0,count-maxRows));
+ if(recordsTab==1){
+  int unlocked=0;for(auto m:medals)unlocked+=m.value>=m.target;
+  DrawText(TextFormat("%d / %d",unlocked,int(medals.size())),1050,124,18,gold);
+  for(int i=recordsScroll;i<std::min(count,recordsScroll+maxRows);++i){
+   auto m=medals[i];float y=top+(i-recordsScroll)*80;bool done=m.value>=m.target;
+   DrawRectangle(204,y,992,73,Color{34,42,34,255});
+   DrawText(vi?m.vi:m.en,218,y+7,18,done?gold:ink);
+   DrawText(vi?m.descVi:m.desc,218,y+32,15,muted);
+   float pct=float(std::min(m.value,m.target))/m.target;
+   DrawRectangle(770,y+24,300,14,Color{14,19,15,255});DrawRectangle(770,y+24,300*pct,14,done?gold:olive);
+   DrawText(TextFormat("%lld/%lld  %d%%",std::min(m.value,m.target),m.target,int(pct*100)),770,y+44,15,ink);
+   DrawText(done?tr("UNLOCKED","ĐÃ MỞ"):tr("LOCKED","CHƯA MỞ"),1080,y+22,13,done?gold:muted);
+  }
+ }else{
+  DrawText(tr("Rank / Date             Score        Kills        Turns        HP        Waves       Result","Hạng / Ngày             Điểm         Đã hạ       Lượt         HP        Đợt         Kết quả"),210,top,16,olive);
+  if(rows.empty())DrawText(tr("No records yet.","Chưa có thành tích."),210,top+45,20,muted);
+  for(int i=recordsScroll;i<std::min(count,recordsScroll+maxRows);++i){
+   auto r=rows[i];int y=top+28+(i-recordsScroll)*32;
+   std::time_t date=r.date;char stamp[24]="";if(auto t=std::localtime(&date))std::strftime(stamp,sizeof stamp,"%Y-%m-%d",t);
+   DrawRectangle(204,y,992,29,Color{34,42,34,255});
+   DrawText(TextFormat("#%d  %s",i+1,stamp),210,y+5,15,ink);
+   DrawText(TextFormat("%d",r.score),445,y+5,15,gold);DrawText(TextFormat("%d",r.kills),570,y+5,15,ink);
+   DrawText(TextFormat("%d",r.turns),685,y+5,15,ink);DrawText(TextFormat("%d",r.hp),800,y+5,15,ink);DrawText(TextFormat("%d",r.waves),890,y+5,15,ink);
+   DrawText(r.won?tr("Win","Thắng"):tr("Loss","Thua"),1030,y+5,15,r.won?olive:Color{210,110,90,255});
+  }
+ }
+ if(archive.error)DrawText(tr("Records storage unavailable.","Không thể lưu hồ sơ."),204,590,16,RED);
+ else DrawText(tr("Scroll to browse. Records are saved automatically.","Cuộn để xem. Hồ sơ được lưu tự động."),204,590,15,muted);
+ if(confirmRecordsReset){
+  DrawRectangle(0,0,1400,654,Color{0,0,0,195});
+  Rectangle panel{390,210,620,234};
+  DrawRectangleRec(panel,Color{32,37,30,255});DrawRectangleLinesEx(panel,2,Color{180,85,65,255});
+  drawCenteredText(tr("RESET ALL RECORDS?","XÓA TOÀN BỘ HỒ SƠ?"),{410,225,580,40},24,ink);
+  drawCenteredText(tr("All scores, match history and achievements will be erased.","Mọi điểm số, lịch sử trận và chiến tích sẽ bị xóa."),{410,276,580,28},18,ink);
+  drawCenteredText(tr("This cannot be undone.","Không thể hoàn tác thao tác này."),{410,309,580,28},18,gold);
+  Rectangle cancel{420,365,260,48},erase{720,365,260,48};
+  DrawRectangleRec(cancel,Color{58,70,48,255});DrawRectangleRec(erase,Color{125,48,39,255});
+  drawCenteredText(tr("Cancel","Hủy"),cancel,18,ink);
+  drawCenteredText(tr("Erase and reset","Xóa và đặt lại"),erase,18,ink);
+  if(mouseClicked&&CheckCollisionPointRec(mouse,cancel)){confirmRecordsReset=false;mouseClicked=false;}
+  else if(mouseClicked&&CheckCollisionPointRec(mouse,erase)){
+   if(archive.reset()){recordsScroll=0;newRecord=false;newMedals=0;}
+   confirmRecordsReset=false;mouseClicked=false;
+  }
+ }
+
+}

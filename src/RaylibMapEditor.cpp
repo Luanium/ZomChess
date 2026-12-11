@@ -340,7 +340,7 @@ void RaylibApp::mapEditor() {
                 drawCenteredText("Water", brushWater, 16, WHITE);
                 boardArt.draw(art::Sprite::Water,{brushWater.x+6,brushWater.y+4,28,28});
                 DrawRectangleRec(brushForest, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Forest) ? Color{50,150,60,255} : DARKGRAY);
-                drawCenteredText("Forest", brushForest, 16, WHITE);
+                drawCenteredText("Grass", brushForest, 16, WHITE);
                 boardArt.draw(art::Sprite::Forest,{brushForest.x+6,brushForest.y+4,28,28});
                 DrawRectangleRec(brushIce, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Ice) ? Color{140,200,240,255} : DARKGRAY);
                 drawCenteredText("Ice", brushIce, 16, WHITE);
@@ -350,7 +350,7 @@ void RaylibApp::mapEditor() {
                         case Terrain::Dirt:   return "Dirt";
                         case Terrain::Wall:   return "Wall";
                         case Terrain::Water:  return "Water";
-                        case Terrain::Forest: return "Forest";
+                        case Terrain::Forest: return "Grass";
                         case Terrain::Ice:    return "Ice";
                         default: return "?";
                     }

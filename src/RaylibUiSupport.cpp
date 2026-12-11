@@ -129,7 +129,8 @@ static std::vector<GuideSection> parseGuide(const std::string& content) {
 
 // Loads guide from disk if available (enables hot-reload during development),
 // otherwise falls back to the embedded string compiled into the binary.
-std::vector<GuideSection> loadGuide(const std::string& path) {
+std::vector<GuideSection> loadGuide(const std::string& path, bool vi) {
+    if(vi)return parseGuide(EMBEDDED_GUIDE_VI_TXT);
 #ifndef __EMSCRIPTEN__
     std::ifstream f(path);
     if (f.is_open()) {

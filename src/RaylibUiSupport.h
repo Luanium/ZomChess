@@ -109,7 +109,7 @@ struct GuideSection {
     std::vector<GuideEntry> entries; // subsection headers + bullets inside this section
 };
 
-std::vector<GuideSection> loadGuide(const std::string& path);
+std::vector<GuideSection> loadGuide(const std::string& path, bool vi=false);
 Color zombieColor(ZombieType t);
 Color terrainColor(Terrain t);
 Color terrainTransitionColor(Terrain terrain, const TerrainTransitionAnimation* trans);

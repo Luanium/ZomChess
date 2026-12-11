@@ -177,7 +177,7 @@ void GameState::handle_weapon_click(int tx, int ty, float cellSize, float boardO
                 check_fire_interactions();
                 check_mine_interactions();
             } else {
-                { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Weapons::SHOTGUN_WALL_IMPACT_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
+                { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Weapons::SHOTGUN_WALL_IMPACT_DAMAGE); if(oldHp>human.hp)record_damage+=oldHp-human.hp; if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
                 floating_texts.push_back({human.pos, -GameConstants::Weapons::SHOTGUN_WALL_IMPACT_DAMAGE, 1.0f, 1.0f});
                 add_log("[RADIO] Recoil impact! Human loses 1 HP and the wall is destroyed.", ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
             }
@@ -621,7 +621,7 @@ void GameState::execute_warp_bolt(int actor,int dx,int dy) {
         if(isHuman)add_log(tr("[WARP] The rift collapses on itself! Human is torn apart by the singularity!",
                    "[WARP] Ho khong gian sup do tai cho! Human bi ho den nuot chung!"),
                 ImVec4(1.0f, 0.1f, 0.1f, 1.0f));
-        if(isHuman){if(human.hp>0)sfx("human_death");human.hp=0;game_over=true;}
+        if(isHuman){record_damage+=std::max(0,human.hp);if(human.hp>0)sfx("human_death");human.hp=0;game_over=true;}
         else {if(zombies[actor]->hp>0)sfx("zombie_death");zombies[actor]->hp=0;check_victory_conditions();}
         input_mode = InputMode::MoveMode;
         return;

@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "RaylibApp.h"
 #include "RaylibAudioManagerReal.h"
 #include <sstream>
@@ -65,6 +66,7 @@ void RaylibApp::renderTutorialBoard(){
     if(training.lesson==Lesson::Move||training.lesson==Lesson::Loot||training.lesson==Lesson::Knife)target={6,7};
     if(training.lesson==Lesson::Guns||training.lesson==Lesson::Warp)target={state.human.pos.x+1,state.human.pos.y};
     if(training.lesson==Lesson::Ice&&!state.human.is_frozen)target={6,7};
+    if(training.lesson==Lesson::IceSlide)target=state.human.pos==Position{6,7}?Position{5,7}:Position{6,7};
     if(!training.complete&&target.x>=viewX&&target.y>=viewY&&target.x<viewX+VIEW_CELLS&&target.y<viewY+VIEW_CELLS)
         boardArt.corners({boardOffset+(target.x-viewX)*cellSize,boardOffset+(target.y-viewY)*cellSize,cellSize-2,cellSize-2},palette.gold,10);
 }
@@ -76,7 +78,7 @@ void RaylibApp::renderTutorial(){
     DrawText(i.title,card.x+12,card.y+8,19,p.accent);
     DrawText(TextFormat("%d / %d",int(training.lesson)+1,int(Lesson::Count)),card.x+630,card.y+8,15,p.highlight);
     auto wrap=[&](const char* text,float y,Color color){
-        std::istringstream words(text);std::string word,line;
+        std::istringstream words(localization::translate(text,state.use_vietnamese));std::string word,line;
         while(words>>word){
             const auto joined=line.empty()?word:line+" "+word;
             if(!line.empty()&&MeasureTextEx(gameFont,joined.c_str(),15,1).x>card.width-26){
@@ -98,7 +100,7 @@ void RaylibApp::renderTutorial(){
     Rectangle highlight{};
     if(!training.complete&&!state.game_over&&state.phase==TurnPhase::HumanTurn){
         switch(training.lesson){
-            case Lesson::Move:case Lesson::Loot:highlight=moveBtn;break;
+            case Lesson::Move:case Lesson::Loot:case Lesson::IceSlide:highlight=moveBtn;break;
             case Lesson::Knife:highlight=knifeBtn;break;
             case Lesson::Guns:highlight=state.human.pistol_ammo==3?pistolBtn:shotgunBtn;break;
             case Lesson::Explosives:highlight=state.human.mines==2?mineBtn:state.human.grenades==2?grenadeBtn:state.human.molotovs==2?molotovBtn:endTurnBtn;break;

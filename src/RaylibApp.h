@@ -2,6 +2,7 @@
 #include "RaylibUiSupport.h"
 #include "art/BoardArt.h"
 #include "Tutorial.h"
+#include "SurvivorRecords.h"
 #include <string>
 #include <vector>
 
@@ -13,6 +14,7 @@ private:
     static Font loadGameFont();
     void frame();
     void drawCenteredText(const char* text, Rectangle box, float fontSize, Color color);
+    bool drawCheckbox(Vector2 mouse,bool clicked,float x,float y,bool checked,const char* label,int fontSize=15);
     void DrawText(const char* text, float x, float y, float size, Color color);
     void centerViewOnHuman();
     void mainMenu(float dtSeconds);
@@ -46,6 +48,15 @@ private:
     unsigned trackedVisualGeneration = static_cast<unsigned>(-1);
     void updateActorArt(double now);
     GameState state;
+    records::Archive archive;
+    bool confirmRecordsReset=false;
+    bool showRecords=false, recordSaved=false, newRecord=false;
+    int recordMode=5, recordsTab=0, recordsFilter=0, recordsScroll=0, newMedals=0;
+    int runTurns=0,runAir=0,runMulti=0,runDamage=0;
+    LootRecord runLoot;
+    void beginRecord(bool imported);
+    void saveRecord(bool survivalFinished);
+    void renderRecords();
     std::vector<int> lootTileCounts;
     bool mouseClicked = false;
     const float cellSize = GameConstants::Presentation::CELL_SIZE;
@@ -110,6 +121,7 @@ private:
     int  survivalWave  = 0;       // waves cleared so far (0 = not started)
     int  survivalKills = 0;       // total zombie kills across all waves
     bool endMusicPlayed   = false;
+    float endingElapsed = 0.f;
     int  waveKills        = 0;
     bool waveKillsCounted = false;
     std::string ioMessage;

@@ -156,7 +156,7 @@ void GameState::apply_windstorm(int dx, int dy) {
         }
     }
     if (!wind_fire_spread.empty()) {
-        add_log(tr("[FIRE] Windstorm spreads fire to " + std::to_string(wind_fire_spread.size()) + " forest cell(s)!",
+        add_log(tr("[FIRE] Windstorm spreads fire to " + std::to_string(wind_fire_spread.size()) + " grass cell(s)!",
                    "[LUA] Bao gio lan lua sang " + std::to_string(wind_fire_spread.size()) + " o rung!"), ImVec4(1.0f, 0.45f, 0.1f, 1.0f));
         destroy_loot_at_cells(wind_fire_spread);
     }
@@ -269,7 +269,7 @@ void GameState::apply_heavy_rain() {
     active_fx.extinguished_cells = extinguished;
 
     std::string rain_log = "[ENV] Heavy rain floods " + std::to_string(flooded.size()) + " dirt cells";
-    if (!new_forest.empty()) rain_log += ", grows " + std::to_string(new_forest.size()) + " new forest cells";
+    if (!new_forest.empty()) rain_log += ", grows " + std::to_string(new_forest.size()) + " new grass cells";
     rain_log += ", extinguishes " + std::to_string(extinguished.size()) + " fire cells.";
     add_log(rain_log, ImVec4(0.35f, 0.65f, 1.0f, 1.0f));
 
@@ -415,12 +415,12 @@ void GameState::apply_lightning_strike() {
         }
 
         if (grid[strike.x][strike.y] == Terrain::Forest) {
-            add_log("[ENV] Lightning set the forest at (" + std::to_string(strike.x + 1) + ", " + std::to_string(strike.y + 1) + ") on fire!", ImVec4(1.0f, 0.45f, 0.0f, 1.0f));
+            add_log("[ENV] Lightning set the grass at (" + std::to_string(strike.x + 1) + ", " + std::to_string(strike.y + 1) + ") on fire!", ImVec4(1.0f, 0.45f, 0.0f, 1.0f));
             set_cell_on_fire(strike.x, strike.y);
         }
 
         if (human.hp > 0 && human.pos == strike) {
-            { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Environment::LIGHTNING_HP_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
+            { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Environment::LIGHTNING_HP_DAMAGE); if(oldHp>human.hp)record_damage+=oldHp-human.hp; if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
             floating_texts.push_back({human.pos, -GameConstants::Environment::LIGHTNING_HP_DAMAGE, 1.0f, 1.0f});
             add_log("-> Human is struck by lightning! -" + std::to_string(GameConstants::Environment::LIGHTNING_HP_DAMAGE) + " HP.", ImVec4(1.0f, 0.25f, 0.25f, 1.0f));
             // Direct strike on the struck cell unfreezes the entity
@@ -600,7 +600,7 @@ void GameState::apply_heatwave() {
     std::string log = "[ENV] Heatwave!";
     if (!melted_ice.empty()) log += " Melted " + std::to_string(melted_ice.size()) + " ice cells.";
     if (!evaporated.empty()) log += " Evaporated " + std::to_string(evaporated.size()) + " water cells.";
-    if (!dried_forest.empty()) log += " Drought killed " + std::to_string(dried_forest.size()) + " forest cells.";
+    if (!dried_forest.empty()) log += " Drought killed " + std::to_string(dried_forest.size()) + " grass cells.";
     add_log(tr(log, "[MT] Nang nong gay gat! Bang tan, nuoc boc hoi, rung kho het."), ImVec4(1.0f, 0.7f, 0.2f, 1.0f));
     // Heatwave accelerates fire spread to adjacent forest
     propagate_gradual_forest_fire();
@@ -722,7 +722,7 @@ void GameState::apply_blizzard() {
                    "[LUA] Bao tuyet dap tat trang thai chay cho " + std::to_string(cured) + " thuc the!"),
                 ImVec4(0.5f, 0.8f, 1.0f, 1.0f));
     }
-    add_log(tr("[BLIZZARD] Fire cannot spread to Forest while the blizzard lasts.",
+    add_log(tr("[BLIZZARD] Fire cannot spread to Grass while the blizzard lasts.",
                "[BLIZZARD] Lua khong the lan sang rung khi bao tuyet dang hoat dong."),
             ImVec4(0.7f, 0.9f, 1.0f, 1.0f));
 }
@@ -850,6 +850,7 @@ void GameState::finish_environment_phase() {
     // Fire spreads once after environment phase ends
     //propagate_gradual_forest_fire();
     check_victory_conditions();
+    if(!game_over && !game_won && sfx_enabled) sfx("turn_start");
     prepare_weather_forecast();
 }
 

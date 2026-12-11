@@ -58,6 +58,7 @@ add_custom_command(
         "${ASSET_DIR}/fonts/NotoSans-Bold.ttf"
         "${ASSET_DIR}/icons/zomchess.png"
         "${ASSET_DIR}/guide.txt"
+        "${ASSET_DIR}/guide_vi.txt"
     VERBATIM
     COMMENT "Embedding immutable ZomChess assets"
 )

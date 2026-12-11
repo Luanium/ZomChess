@@ -145,18 +145,20 @@ struct GrowlVoice {
         return std::tanh(1.35f*(out-dc)+.18f*source);
     }
 };
-// A single short pitched percussion note marks the zombie phase.
-static Sound makeZombiePhasePulse(){
+// Distinct one-shot turn cues, with a short decay and no ambient loop.
+static Sound makeTurnCue(float frequency){
     constexpr float dur=.24f;
     std::vector<float> s(size_t(dur*SAMPLE_RATE),0.f);
     for(size_t i=0;i<s.size();++i){
         float t=float(i)/SAMPLE_RATE;
         float env=std::min(1.f,t/.006f)*std::exp(-t*24.f)*std::min(1.f,(dur-t)/.025f);
-        float phase=2*PI*440.f*t;
+        float phase=2*PI*frequency*t;
         s[i]=.75f*env*(.85f*std::sin(phase)+.15f*std::sin(2*phase));
     }
     return bufferToSound(s);
 }
+static Sound makeTurnEnd(){return makeTurnCue(330.f);}
+static Sound makeTurnStart(){return makeTurnCue(550.f);}
 static Sound makeZombieCry(bool dying){
     float dur=dying?1.05f:.36f;
     std::vector<float> s(size_t(dur*SAMPLE_RATE));
@@ -165,7 +167,7 @@ static Sound makeZombieCry(bool dying){
     for(size_t i=0;i<s.size();++i){
         float t=float(i)/SAMPLE_RATE,u=t/dur;
         float pitch=dying?120-48*u:180-65*u;
-        s[i]=voice.sample(pitch,rng)*envelope(t,dur,.009f,dying?.55f:.18f)*.47f;
+        s[i]=voice.sample(pitch,rng)*envelope(t,dur,.009f,dying?.55f:.18f)*.38f;
     }
     return bufferToSound(s);
 }
@@ -589,12 +591,13 @@ void AudioManager::playSound(const std::string& name) {
     if (it == sounds.end()) {
         using namespace RaylibSoundSynth;
         using Factory = Sound (*)();
-        static constexpr std::array<std::pair<std::string_view, Factory>, 28> factories{{
+        static constexpr std::array<std::pair<std::string_view, Factory>, 29> factories{{
             {"airstrike_flyover", makeAirstrikeFlyover},
             {"footstep", makeFootstep},
             {"typing_key", makeTypingKey},
             {"typing_key_b", makeTypingKeyB},
-            {"zombie_phase_pulse", makeZombiePhasePulse},
+            {"turn_end", makeTurnEnd},
+            {"turn_start", makeTurnStart},
             {"zombie_hurt", makeZombieHurt},
             {"human_death", makeHumanDeath},
             {"pistol", makePistol},
@@ -626,26 +629,9 @@ void AudioManager::playSound(const std::string& name) {
         if (sound.stream.buffer == nullptr) return;
         it = sounds.emplace(name, sound).first;
     }
-    SetSoundVolume(it->second, name=="zombie_phase_pulse" ? .85f : soundVolume / 100.0f);
-    if ((name=="zombie_phase_pulse"||name=="zombie_hurt"||name=="zombie_death") && IsSoundPlaying(it->second)) return;
+    SetSoundVolume(it->second, soundVolume / 100.0f);
+    if ((name=="zombie_hurt"||name=="zombie_death") && IsSoundPlaying(it->second)) return;
     PlaySound(it->second);
-}
-
-void AudioManager::updateZombieAmbience(bool active){
-    auto it=sounds.find("zombie_phase_pulse");
-    if(!active||soundVolume<=0.f){
-        if(it!=sounds.end()&&IsSoundPlaying(it->second)) StopSound(it->second);
-        zombieAmbienceDelay=0.f;
-        return;
-    }
-    if(it!=sounds.end()){
-        SetSoundVolume(it->second,.85f);
-        if(IsSoundPlaying(it->second)) return;
-    }
-    zombieAmbienceDelay-=std::clamp(GetFrameTime(),0.f,.1f);
-    if(zombieAmbienceDelay>0.f) return;
-    playSound("zombie_phase_pulse");
-    zombieAmbienceDelay=1.75f;
 }
 
 void AudioManager::setSoundVolume(float volume) { soundVolume = volume; }
