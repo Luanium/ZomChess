@@ -207,7 +207,7 @@ void runSplashScreen(Font& gameFont) {
         }
 
         BeginDrawing();
-        ClearBackground((Color){8, 8, 10, 255});
+        ClearBackground(Color{8, 8, 10, 255});
 
         // ── 1. Full-screen chessboard — square cells, centered ───────────────
         {
@@ -220,21 +220,21 @@ void runSplashScreen(Font& gameFont) {
             for (int r = 0; r < ROWS; ++r) {
                 for (int c = 0; c < COLS; ++c) {
                     bool dark = ((r + c) % 2 == 0);
-                    Color cc = dark ? (Color){14, 12, 17, a} : (Color){28, 25, 34, a};
+                    Color cc = dark ? Color{14, 12, 17, a} : Color{28, 25, 34, a};
                     DrawRectangle((int)(c * cellSz), (int)(startY + r * cellSz),
                                   (int)(cellSz + 1.f), (int)(cellSz + 1.f), cc);
                 }
             }
             // Darken centre to keep text readable
-            DrawRectangleGradientV(0, 0, W, H, (Color){0,0,0,120}, (Color){0,0,0,70});
+            DrawRectangleGradientV(0, 0, W, H, Color{0,0,0,120}, Color{0,0,0,70});
         }
 
         // ── 4. Ambient particles (dust, blood specks, gold motes) ──────────
         for (const auto& p : parts) {
             float ratio = p.life / p.maxLife;
             unsigned char pa = (unsigned char)(ratio * 180.f * alpha);
-            DrawCircleV((Vector2){p.x, p.y}, p.radius,
-                        (Color){p.r, p.g, p.b, pa});
+            DrawCircleV(Vector2{p.x, p.y}, p.radius,
+                        Color{p.r, p.g, p.b, pa});
         }
 
         // ── 5. Ambient particles only (zombie pawns removed) ─────────────
@@ -270,11 +270,11 @@ void runSplashScreen(Font& gameFont) {
                     for (int dy = -r; dy <= r; dy += r) {
                         if (dx == 0 && dy == 0) continue;
                         DrawTextEx(bigFont, ZOM,
-                            (Vector2){titleX+dx, titleY+dy}, titleSize, spacing,
-                            (Color){255, 60, 60, ba});
+                            Vector2{titleX+dx, titleY+dy}, titleSize, spacing,
+                            Color{255, 60, 60, ba});
                         DrawTextEx(bigFont, CHESS,
-                            (Vector2){titleX+zsz.x+dx, titleY+dy}, titleSize, spacing,
-                            (Color){255, 220, 80, ba});
+                            Vector2{titleX+zsz.x+dx, titleY+dy}, titleSize, spacing,
+                            Color{255, 220, 80, ba});
                     }
                 }
             }
@@ -285,22 +285,22 @@ void runSplashScreen(Font& gameFont) {
                     for (int dy = -r; dy <= r; dy++) {
                         if (dx == 0 && dy == 0) continue;
                         DrawTextEx(bigFont, ZOM,
-                            (Vector2){titleX+dx, titleY+dy}, titleSize, spacing,
-                            (Color){255, 80, 80, ba});
+                            Vector2{titleX+dx, titleY+dy}, titleSize, spacing,
+                            Color{255, 80, 80, ba});
                         DrawTextEx(bigFont, CHESS,
-                            (Vector2){titleX+zsz.x+dx, titleY+dy}, titleSize, spacing,
-                            (Color){255, 230, 100, ba});
+                            Vector2{titleX+zsz.x+dx, titleY+dy}, titleSize, spacing,
+                            Color{255, 230, 100, ba});
                     }
                 }
             }
 
             // — Main fill — drawn last so it sits on top of all glow layers
             DrawTextEx(bigFont, ZOM,
-                (Vector2){titleX, titleY}, titleSize, spacing,
-                (Color){255, (unsigned char)(30*pulse_z), (unsigned char)(30*pulse_z), a});
+                Vector2{titleX, titleY}, titleSize, spacing,
+                Color{255, (unsigned char)(30*pulse_z), (unsigned char)(30*pulse_z), a});
             DrawTextEx(bigFont, CHESS,
-                (Vector2){titleX + zsz.x, titleY}, titleSize, spacing,
-                (Color){(unsigned char)(255*pulse_c), (unsigned char)(248*pulse_c), (unsigned char)(200*pulse_c), a});
+                Vector2{titleX + zsz.x, titleY}, titleSize, spacing,
+                Color{(unsigned char)(255*pulse_c), (unsigned char)(248*pulse_c), (unsigned char)(200*pulse_c), a});
 
             // ── Blood drips below "Zom" ──────────────────────────────────
             for (const auto& d : drips) {
@@ -317,12 +317,12 @@ void runSplashScreen(Font& gameFont) {
                     float opB = (t > 0.85f) ? (1.f - t) / 0.15f : 1.f;
                     unsigned char da = (unsigned char)(alpha * opT * opB * 220);
                     DrawRectangle((int)(d.x - w * 0.5f), (int)py, (int)(w + 0.5f), 2,
-                                  (Color){200, 8, 8, da});
+                                  Color{200, 8, 8, da});
                 }
                 float bulgeR = 4.5f - (trailLen / d.maxLen) * 1.5f;
                 if (bulgeR < 2.f) bulgeR = 2.f;
                 DrawCircle((int)d.x, (int)trailBot, bulgeR,
-                           (Color){210, 10, 10, (unsigned char)(alpha * 230)});
+                           Color{210, 10, 10, (unsigned char)(alpha * 230)});
             }
         }
 
@@ -335,12 +335,12 @@ void runSplashScreen(Font& gameFont) {
             float tagX = (W - tsz2.x) * 0.5f;
             float tagY = (H - 260.f) * 0.5f - H * 0.06f + 260.f + 22.f;
             float flicker = 0.82f + 0.18f * sinf(elapsed * 1.9f);
-            DrawTextEx(gameFont, tagline, (Vector2){tagX - 2.f, tagY + 1.f},
+            DrawTextEx(gameFont, tagline, Vector2{tagX - 2.f, tagY + 1.f},
                 tagSize, tagSpacing,
-                (Color){180, 0, 0, (unsigned char)(a * 0.35f * flicker)});
-            DrawTextEx(gameFont, tagline, (Vector2){tagX, tagY},
+                Color{180, 0, 0, (unsigned char)(a * 0.35f * flicker)});
+            DrawTextEx(gameFont, tagline, Vector2{tagX, tagY},
                 tagSize, tagSpacing,
-                (Color){215, 210, 200, (unsigned char)(a * flicker)});
+                Color{215, 210, 200, (unsigned char)(a * flicker)});
         }
 
         // ── 8. "Press any key" blinking prompt ───────────────────────────
@@ -350,9 +350,9 @@ void runSplashScreen(Font& gameFont) {
             float pSize = 20.f;
             Vector2 psz = MeasureTextEx(gameFont, prompt, pSize, 1.2f);
             DrawTextEx(gameFont, prompt,
-                (Vector2){(W - psz.x)*0.5f, H * 0.885f},
+                Vector2{(W - psz.x)*0.5f, H * 0.885f},
                 pSize, 1.2f,
-                (Color){155, 155, 160, (unsigned char)(blink * alpha * 220)});
+                Color{155, 155, 160, (unsigned char)(blink * alpha * 220)});
         }
 
         // ── 9. Zombie claw-scratch animation (right side, mid-height) ────────
@@ -429,19 +429,19 @@ void runSplashScreen(Font& gameFont) {
                         Vector2 g1 = { px - perp_dx*glow_w, py - perp_dy*glow_w };
                         Vector2 g2 = { px + perp_dx*glow_w, py + perp_dy*glow_w };
                         DrawLineEx(g1, g2, 2.f,
-                            (Color){140, 0, 0, (unsigned char)(scratch_a * 0.30f)});
+                            Color{140, 0, 0, (unsigned char)(scratch_a * 0.30f)});
 
                         // Core dark-red gouge
                         DrawLineEx(p1, p2,
                             (si == 0 || si == visible_slices - 1) ? 1.f : 2.f,
-                            (Color){210, 25, 25, scratch_a});
+                            Color{210, 25, 25, scratch_a});
 
                         // Bright centre highlight (inner light streak)
                         float hw = w * 0.28f;
                         Vector2 h1 = { px - perp_dx*hw, py - perp_dy*hw };
                         Vector2 h2 = { px + perp_dx*hw, py + perp_dy*hw };
                         DrawLineEx(h1, h2, 1.f,
-                            (Color){255, 160, 160, (unsigned char)(scratch_a * 0.55f)});
+                            Color{255, 160, 160, (unsigned char)(scratch_a * 0.55f)});
                     }
 
                     // White-hot flash sweeping along during draw-in
@@ -450,7 +450,7 @@ void runSplashScreen(Font& gameFont) {
                         float tip_y = sy + (ey - sy) * vis;
                         float flash_r = MAX_WIDTH * 1.2f;
                         DrawCircle((int)tip_x, (int)tip_y, flash_r,
-                            (Color){255, 220, 220, (unsigned char)(alpha * 160 * (1.f - vis))});
+                            Color{255, 220, 220, (unsigned char)(alpha * 160 * (1.f - vis))});
                     }
 
                     // Blood drips — one drip per claw, from the centre of the gouge
@@ -481,12 +481,12 @@ void runSplashScreen(Font& gameFont) {
                                 unsigned char da = (unsigned char)(alpha * opT * opB * 210);
                                 DrawRectangle((int)(ox - sw * 0.5f), (int)(tail_y + s),
                                               (int)(sw + 0.5f), 2,
-                                              (Color){200, 8, 8, da});
+                                              Color{200, 8, 8, da});
                             }
                             float bR = 4.f - (trail / MAX_TRAIL) * 2.f;
                             if (bR < 1.5f) bR = 1.5f;
                             DrawCircle((int)ox, (int)head_y, bR,
-                                (Color){210, 10, 10, (unsigned char)(alpha * 225)});
+                                Color{210, 10, 10, (unsigned char)(alpha * 225)});
                         }
                     }
                 }
@@ -497,7 +497,7 @@ void runSplashScreen(Font& gameFont) {
         {
             unsigned char sl_a = (unsigned char)(alpha * 22);
             for (int y2 = 0; y2 < H; y2 += 3) {
-                DrawRectangle(0, y2, W, 1, (Color){0, 0, 0, sl_a});
+                DrawRectangle(0, y2, W, 1, Color{0, 0, 0, sl_a});
             }
         }
 
@@ -594,7 +594,7 @@ void RaylibApp::webSplash(float dtSeconds) {
     }
 
     BeginDrawing();
-    ClearBackground((Color){8,8,10,255});
+    ClearBackground(Color{8,8,10,255});
 
     // Chessboard
     {
@@ -604,16 +604,16 @@ void RaylibApp::webSplash(float dtSeconds) {
         float startY=-fmodf(g_splash.elapsed*14.f,cellSz*2.f);
         for(int r=0;r<ROWS;++r) for(int c=0;c<COLS;++c) {
             bool dark=((r+c)%2==0);
-            Color cc=dark?(Color){14,12,17,a}:(Color){28,25,34,a};
+            Color cc=dark?Color{14,12,17,a}:Color{28,25,34,a};
             DrawRectangle((int)(c*cellSz),(int)(startY+r*cellSz),(int)(cellSz+1.f),(int)(cellSz+1.f),cc);
         }
-        DrawRectangleGradientV(0,0,W,H,(Color){0,0,0,120},(Color){0,0,0,70});
+        DrawRectangleGradientV(0,0,W,H,Color{0,0,0,120},Color{0,0,0,70});
     }
 
     // Particles
     for (const auto& p : g_splash.parts) {
         float ratio=p.life/p.maxLife;
-        DrawCircleV({p.x,p.y},p.radius,(Color){p.r,p.g,p.b,(unsigned char)(ratio*180.f*alpha)});
+        DrawCircleV({p.x,p.y},p.radius,Color{p.r,p.g,p.b,(unsigned char)(ratio*180.f*alpha)});
     }
 
     // Title — uses g_bigFont (260px atlas) for crisp rendering
@@ -631,8 +631,8 @@ void RaylibApp::webSplash(float dtSeconds) {
         const int STR=5;
         int offs[8][2]={{-STR,0},{STR,0},{0,-STR},{0,STR},{-STR,-STR},{STR,-STR},{-STR,STR},{STR,STR}};
         for (auto& o:offs) {
-            DrawTextEx(g_bigFont,"Zom",{titleX+o[0],titleY+o[1]},ts,sp,(Color){0,0,0,a});
-            DrawTextEx(g_bigFont,"Chess",{titleX+zsz.x+o[0],titleY+o[1]},ts,sp,(Color){0,0,0,a});
+            DrawTextEx(g_bigFont,"Zom",{titleX+o[0],titleY+o[1]},ts,sp,Color{0,0,0,a});
+            DrawTextEx(g_bigFont,"Chess",{titleX+zsz.x+o[0],titleY+o[1]},ts,sp,Color{0,0,0,a});
         }
         // Glow
         float gp=0.7f+0.3f*sinf(g_splash.elapsed*2.6f);
@@ -640,16 +640,16 @@ void RaylibApp::webSplash(float dtSeconds) {
         for(int g2=10;g2>=2;g2-=2){
             unsigned char ga=(unsigned char)(gp*alpha*(5+g2*1.8f));
             unsigned char gb=(unsigned char)(gp2*alpha*(5+g2*1.8f));
-            DrawTextEx(g_bigFont,"Zom",{titleX-g2*0.5f,titleY},ts,sp,(Color){255,20,20,ga});
-            DrawTextEx(g_bigFont,"Zom",{titleX+g2*0.5f,titleY},ts,sp,(Color){255,20,20,ga});
-            DrawTextEx(g_bigFont,"Chess",{titleX+zsz.x-g2*0.5f,titleY},ts,sp,(Color){255,210,60,gb});
-            DrawTextEx(g_bigFont,"Chess",{titleX+zsz.x+g2*0.5f,titleY},ts,sp,(Color){255,210,60,gb});
+            DrawTextEx(g_bigFont,"Zom",{titleX-g2*0.5f,titleY},ts,sp,Color{255,20,20,ga});
+            DrawTextEx(g_bigFont,"Zom",{titleX+g2*0.5f,titleY},ts,sp,Color{255,20,20,ga});
+            DrawTextEx(g_bigFont,"Chess",{titleX+zsz.x-g2*0.5f,titleY},ts,sp,Color{255,210,60,gb});
+            DrawTextEx(g_bigFont,"Chess",{titleX+zsz.x+g2*0.5f,titleY},ts,sp,Color{255,210,60,gb});
         }
         // Fill
         DrawTextEx(g_bigFont,"Zom",{titleX,titleY},ts,sp,
-            (Color){255,(unsigned char)(28*pz),(unsigned char)(28*pz),a});
+            Color{255,(unsigned char)(28*pz),(unsigned char)(28*pz),a});
         DrawTextEx(g_bigFont,"Chess",{titleX+zsz.x,titleY},ts,sp,
-            (Color){(unsigned char)(255*pc),(unsigned char)(245*pc),(unsigned char)(195*pc),a});
+            Color{(unsigned char)(255*pc),(unsigned char)(245*pc),(unsigned char)(195*pc),a});
 
         // Blood drips
         for (const auto& d : g_splash.drips) {
@@ -662,10 +662,10 @@ void RaylibApp::webSplash(float dtSeconds) {
                 float opT=t<0.15f?t/0.15f:1.f;
                 float opB=t>0.85f?(1.f-t)/0.15f:1.f;
                 DrawRectangle((int)(d.x-w*0.5f),(int)(d.tailY+s),(int)(w+0.5f),2,
-                    (Color){200,8,8,(unsigned char)(alpha*opT*opB*220)});
+                    Color{200,8,8,(unsigned char)(alpha*opT*opB*220)});
             }
             float bR=4.5f-(trailLen/d.maxLen)*1.5f; if(bR<2.f)bR=2.f;
-            DrawCircle((int)d.x,(int)d.headY,bR,(Color){210,10,10,(unsigned char)(alpha*230)});
+            DrawCircle((int)d.x,(int)d.headY,bR,Color{210,10,10,(unsigned char)(alpha*230)});
         }
     }
 
@@ -695,7 +695,7 @@ void RaylibApp::webSplash(float dtSeconds) {
                     float px2=sx+(ex-sx)*tm, py2=sy+(ey-sy)*tm;
                     float nx=perp_dx*w2, ny=perp_dy*w2;
                     DrawLineEx({px2-nx,py2-ny},{px2+nx,py2+ny},2.f,
-                        (Color){210,25,25,scratch_a});
+                        Color{210,25,25,scratch_a});
                 }
                 // Blood drip from centre
                 if(vis>=1.f){
@@ -713,10 +713,10 @@ void RaylibApp::webSplash(float dtSeconds) {
                             float opT=t<0.12f?t/0.12f:1.f;
                             float opB=t>0.85f?(1.f-t)/0.15f:1.f;
                             DrawRectangle((int)(ox-sw*0.5f),(int)(tail_y+s),(int)(sw+0.5f),2,
-                                (Color){200,8,8,(unsigned char)(alpha*opT*opB*210)});
+                                Color{200,8,8,(unsigned char)(alpha*opT*opB*210)});
                         }
                         float bR=4.f-(trail/55.f)*2.f; if(bR<1.5f)bR=1.5f;
-                        DrawCircle((int)ox,(int)head_y,bR,(Color){210,10,10,(unsigned char)(alpha*225)});
+                        DrawCircle((int)ox,(int)head_y,bR,Color{210,10,10,(unsigned char)(alpha*225)});
                     }
                 }
             }
@@ -731,9 +731,9 @@ void RaylibApp::webSplash(float dtSeconds) {
         Vector2 tsz2=MeasureTextEx(gameFont,tag,26.f,3.2f);
         float tagX=(W-tsz2.x)*0.5f;
         DrawTextEx(gameFont,tag,{tagX-2.f,tagY+1.f},26.f,3.2f,
-            (Color){180,0,0,(unsigned char)(a*0.35f*flicker)});
+            Color{180,0,0,(unsigned char)(a*0.35f*flicker)});
         DrawTextEx(gameFont,tag,{tagX,tagY},26.f,3.2f,
-            (Color){215,210,200,(unsigned char)(a*flicker)});
+            Color{215,210,200,(unsigned char)(a*flicker)});
     }
 
     // Press any key
@@ -742,12 +742,12 @@ void RaylibApp::webSplash(float dtSeconds) {
         const char* prompt="Press any key or click to continue...";
         Vector2 psz=MeasureTextEx(gameFont,prompt,20.f,1.2f);
         DrawTextEx(gameFont,prompt,{(W-psz.x)*0.5f,H*0.885f},20.f,1.2f,
-            (Color){155,155,160,(unsigned char)(blink*alpha*220)});
+            Color{155,155,160,(unsigned char)(blink*alpha*220)});
     }
 
     // Scanlines
     { unsigned char sl_a=(unsigned char)(alpha*22);
-      for(int y2=0;y2<H;y2+=3) DrawRectangle(0,y2,W,1,(Color){0,0,0,sl_a}); }
+      for(int y2=0;y2<H;y2+=3) DrawRectangle(0,y2,W,1,Color{0,0,0,sl_a}); }
 
     EndDrawing();
     if (state.current_scene != GameScene::Splash) {

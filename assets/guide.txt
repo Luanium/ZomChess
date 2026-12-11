@@ -250,3 +250,5 @@
 - Linux: extract the archive and run ZomChess on a compatible Linux desktop.
 - Windows: extract the ZIP and open ZomChess.exe.
 - macOS: extract the ZIP and open ZomChess.app (Intel or Apple Silicon, macOS 12+ target). Unsigned/not-notarized distribution may require Gatekeeper approval.
+
+- Download the archive matching your operating system from a successful Native portable builds workflow or published release.

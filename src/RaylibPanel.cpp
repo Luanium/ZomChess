@@ -12,7 +12,7 @@ void RaylibApp::renderPanel() {
     DrawText(TextFormat("TURN %d/%d | ST %d | HP %d | Pos [%d,%d] | Env: %s",
                          state.current_turn, state.turn_limit, state.human.stamina, state.human.hp,
                          state.human.pos.x + 1, state.human.pos.y + 1, state.last_environment_event.c_str()),
-             (int)panelX, (int)boardOffset, 18, (Color){130, 220, 255, 255});
+             (int)panelX, (int)boardOffset, 18, Color{130, 220, 255, 255});
 
     // ── Music / SFX toggles (in-game) ──
     {
@@ -40,30 +40,30 @@ void RaylibApp::renderPanel() {
     DrawText(state.active_config.enable_environment?
         (state.forecast_weather<0?"Forecast: resolving current weather":TextFormat("Forecast: %s (%d%%)",state.forecast_name(),state.forecast_confidence())):
         "Forecast: weather disabled",panelX,boardOffset+19,13,Color{155,210,231,255});
-    DrawLine((int)panelX, (int)(boardOffset + 32), (int)(panelX + panelW), (int)(boardOffset + 32), (Color){70,70,70,255});
+    DrawLine((int)panelX, (int)(boardOffset + 32), (int)(panelX + panelW), (int)(boardOffset + 32), Color{70,70,70,255});
 
     // ── Top row: End Turn / Game Guide / Return Hub ──
     bool humanTurnUI = (state.phase == TurnPhase::HumanTurn && !state.game_over && !state.game_won);
     DrawRectangleRec(endTurnBtn, humanTurnUI ? DARKGREEN : GRAY);
     drawCenteredText("END TURN", endTurnBtn, 18, WHITE);
 
-    DrawRectangleRec(guideBtn, (Color){160, 130, 10, 255});
+    DrawRectangleRec(guideBtn, Color{160, 130, 10, 255});
     drawCenteredText("GUIDE", guideBtn, 18, WHITE);
 
-    DrawRectangleRec(returnHubTopBtn, (Color){160, 20, 20, 255});
+    DrawRectangleRec(returnHubTopBtn, Color{160, 20, 20, 255});
     drawCenteredText("Return Hub", returnHubTopBtn, 17, WHITE);
 
-    DrawLine((int)panelX, (int)(boardOffset + 88), (int)(panelX + panelW), (int)(boardOffset + 88), (Color){70,70,70,255});
+    DrawLine((int)panelX, (int)(boardOffset + 88), (int)(panelX + panelW), (int)(boardOffset + 88), Color{70,70,70,255});
 
     // ── Actions label (own line, not overlapped by the separator) ──
-    DrawText("Actions", (int)panelX, (int)(boardOffset + 92), 16, (Color){255, 140, 220, 255});
+    DrawText("Actions", (int)panelX, (int)(boardOffset + 92), 16, Color{255, 140, 220, 255});
 
     // Unified weapon-button coloring: bright base, orange when active (selected),
     // dim/dark when unusable (disabled), so the player instantly reads availability.
     auto weaponBtnColor = [&](bool isActive, bool isDisabled) -> Color {
-        if (isActive) return (Color){230, 140, 20, 255};       // orange = selected
-        if (isDisabled) return (Color){45, 45, 48, 255};        // dark = unusable
-        return (Color){70, 90, 100, 255};                       // bright neutral = usable
+        if (isActive) return Color{230, 140, 20, 255};       // orange = selected
+        if (isDisabled) return Color{45, 45, 48, 255};        // dark = unusable
+        return Color{70, 90, 100, 255};                       // bright neutral = usable
     };
 
     bool humanTurnNow = (state.phase == TurnPhase::HumanTurn && !state.game_over && !state.game_won && !state.human.is_paralyzed);
@@ -124,7 +124,7 @@ void RaylibApp::renderPanel() {
     drawCenteredText(TextFormat("Mine (%d)", state.human.mines), mineBtn, 17, WHITE);
     boardArt.draw(art::Sprite::Mine,{mineBtn.x+6,mineBtn.y+4,28,28});
 
-    DrawLine((int)panelX, (int)(boardOffset + 255), (int)(panelX + panelW), (int)(boardOffset + 255), (Color){70,70,70,255});
+    DrawLine((int)panelX, (int)(boardOffset + 255), (int)(panelX + panelW), (int)(boardOffset + 255), Color{70,70,70,255});
 
     // ── Two-column section: Zombies (left) | Terrain + Status (right) ──
     float sectionY = boardOffset + 265;
@@ -135,7 +135,7 @@ void RaylibApp::renderPanel() {
     // Left column: zombie type legend with live counts (replaces the scrollable #index list)
     int aliveCount = 0;
     for (const auto& z : state.zombies) if (z->hp > 0) aliveCount++;
-    DrawText(TextFormat("Zombies: %d", aliveCount), (int)panelX, (int)sectionY, 16, (Color){255,100,100,255});
+    DrawText(TextFormat("Zombies: %d", aliveCount), (int)panelX, (int)sectionY, 16, Color{255,100,100,255});
 
     {
         int cvClever = 0, cvFast = 0, cvExploding = 0, cvVampire = 0, cvSick = 0, cvCorruptor = 0;
@@ -170,7 +170,7 @@ void RaylibApp::renderPanel() {
     }
 
     // Right column: Terrain + Status legend, 3-per-row grid (matches original layout)
-    DrawText("Terrain", (int)colRightX, (int)sectionY, 16, (Color){230, 210, 100, 255});
+    DrawText("Terrain", (int)colRightX, (int)sectionY, 16, Color{230, 210, 100, 255});
     {
         float tX = colRightX;
         float tY = sectionY + 24;
@@ -188,22 +188,22 @@ void RaylibApp::renderPanel() {
         drawTerrainItem("Ice", Terrain::Ice);
         drawTerrainItem("Fire", Terrain::Fire);
     }
-    DrawText("Status", (int)colRightX, (int)(sectionY + 62), 16, (Color){230, 210, 100, 255});
+    DrawText("Status", (int)colRightX, (int)(sectionY + 62), 16, Color{230, 210, 100, 255});
     {
         float itemW = colRightW / 3.0f;
-        DrawText("B=Burned", (int)colRightX, (int)(sectionY + 84), 14, (Color){255,60,60,255});
-        DrawText("F=Frozen", (int)(colRightX + itemW), (int)(sectionY + 84), 14, (Color){160,210,255,255});
-        DrawText("P=Paralyzed", (int)(colRightX + itemW * 2.0f), (int)(sectionY + 84), 14, (Color){240,220,60,255});
+        DrawText("B=Burned", (int)colRightX, (int)(sectionY + 84), 14, Color{255,60,60,255});
+        DrawText("F=Frozen", (int)(colRightX + itemW), (int)(sectionY + 84), 14, Color{160,210,255,255});
+        DrawText("P=Paralyzed", (int)(colRightX + itemW * 2.0f), (int)(sectionY + 84), 14, Color{240,220,60,255});
     }
 
     float belowColumnsY = sectionY + 105; // matches zlistBox bottom (95) plus margin
-    DrawLine((int)panelX, (int)belowColumnsY, (int)(panelX + panelW), (int)belowColumnsY, (Color){70,70,70,255});
+    DrawLine((int)panelX, (int)belowColumnsY, (int)(panelX + panelW), (int)belowColumnsY, Color{70,70,70,255});
 
     // ── Combat log panel — fills remaining space exactly to window bottom ──
     {
         Rectangle logBox = { panelX, belowColumnsY + 10,
                               panelW, (boardOffset + VIEW_CELLS * cellSize) - (belowColumnsY + 10) };
-        DrawRectangleRec(logBox, (Color){15,15,15,230});
+        DrawRectangleRec(logBox, Color{15,15,15,230});
 
         static float logScroll = 0.0f;
         float lineH = 18.0f;
@@ -226,7 +226,7 @@ void RaylibApp::renderPanel() {
         BeginScissorMode((int)logBox.x, (int)logBox.y, (int)logBox.width, (int)logBox.height);
         float ly = logBox.y + 5 - logScroll;
         for (size_t i = 0; i < state.logs.size(); ++i) {
-            Color c = (Color){
+            Color c = Color{
                 (unsigned char)(state.logs[i].color.x * 255),
                 (unsigned char)(state.logs[i].color.y * 255),
                 (unsigned char)(state.logs[i].color.z * 255),

@@ -137,12 +137,12 @@ void RaylibApp::renderBoard() {
     for (int lx = 0; lx < VIEW_CELLS; ++lx) {
         int mapX = viewX + lx;
         if (mapX >= state.width) continue;
-        DrawText(TextFormat("%d", mapX + 1), (int)(lx * cellSize + boardOffset + cellSize * 0.35f), (int)(boardOffset - 16), 12, (Color){180,190,205,255});
+        DrawText(TextFormat("%d", mapX + 1), (int)(lx * cellSize + boardOffset + cellSize * 0.35f), (int)(boardOffset - 16), 12, Color{180,190,205,255});
     }
     for (int ly = 0; ly < VIEW_CELLS; ++ly) {
         int mapY = viewY + ly;
         if (mapY >= state.height) continue;
-        DrawText(TextFormat("%d", mapY + 1), (int)(boardOffset - 16), (int)(ly * cellSize + boardOffset + cellSize * 0.28f), 12, (Color){180,190,205,255});
+        DrawText(TextFormat("%d", mapY + 1), (int)(boardOffset - 16), (int)(ly * cellSize + boardOffset + cellSize * 0.28f), 12, Color{180,190,205,255});
     }
 
     // Count canonical loot positions in one reusable contiguous buffer.
@@ -187,8 +187,8 @@ void RaylibApp::renderBoard() {
             int badgeSize = 14;
             int bx = lx + (int)(cellSize - 8) - badgeSize + 2;
             int by = ly + (int)(cellSize - 8) - badgeSize + 2;
-            DrawRectangle(bx - 1, by - 1, badgeSize + 2, badgeSize + 2, (Color){20, 20, 20, 220});
-            DrawText(countStr, bx + 1, by, badgeSize - 2, (Color){255, 220, 60, 255});
+            DrawRectangle(bx - 1, by - 1, badgeSize + 2, badgeSize + 2, Color{20, 20, 20, 220});
+            DrawText(countStr, bx + 1, by, badgeSize - 2, Color{255, 220, 60, 255});
         }
     }
 
@@ -368,7 +368,7 @@ void RaylibApp::renderBoard() {
                 bool should_darken = !fireLit[lx * VIEW_CELLS + ly] && !is_human_here;
                 if (should_darken) {
                     DrawRectangle((int)(lx * cellSize + boardOffset), (int)(ly * cellSize + boardOffset),
-                                  (int)(cellSize - 2), (int)(cellSize - 2), (Color){0, 0, 0, 254});
+                                  (int)(cellSize - 2), (int)(cellSize - 2), Color{0, 0, 0, 254});
                 }
             }
         }
@@ -424,11 +424,11 @@ void RaylibApp::renderBoard() {
                 float size = (state.input_mode == InputMode::TargetKnife ? 5.5f : 7.0f) * pulse;
 
                 Color arrowColor;
-                if (state.input_mode == InputMode::MoveMode) arrowColor = (Color){255, 220, 50, 230};
-                else if (state.input_mode == InputMode::TargetKnife) arrowColor = (Color){200, 100, 255, 250};
-                else if (state.input_mode == InputMode::TargetPistol || state.input_mode == InputMode::TargetShotgun) arrowColor = (Color){255, 60, 60, 230};
-                else if (state.input_mode == InputMode::TargetWarpBolt) arrowColor = (Color){150, 40, 255, 240};
-                else arrowColor = (Color){60, 255, 60, 230};
+                if (state.input_mode == InputMode::MoveMode) arrowColor = Color{255, 220, 50, 230};
+                else if (state.input_mode == InputMode::TargetKnife) arrowColor = Color{200, 100, 255, 250};
+                else if (state.input_mode == InputMode::TargetPistol || state.input_mode == InputMode::TargetShotgun) arrowColor = Color{255, 60, 60, 230};
+                else if (state.input_mode == InputMode::TargetWarpBolt) arrowColor = Color{150, 40, 255, 240};
+                else arrowColor = Color{60, 255, 60, 230};
 
                 Vector2 p1 = { acx + cosf(angle) * size,        acy + sinf(angle) * size };
                 Vector2 p2 = { acx + cosf(angle - 2.0f) * size, acy + sinf(angle - 2.0f) * size };
@@ -453,10 +453,10 @@ void RaylibApp::renderBoard() {
             float ry = ovy * cellSize + boardOffset;
             // Pulsing amber/orange tile overlay
             DrawRectangle((int)rx, (int)ry, (int)(cellSize - 2), (int)(cellSize - 2),
-                          (Color){255, 180, 30, highlight_alpha});
+                          Color{255, 180, 30, highlight_alpha});
             // Bright border
             DrawRectangleLinesEx({rx, ry, cellSize - 2.0f, cellSize - 2.0f}, 2.0f,
-                                 (Color){255, 220, 60, 220});
+                                 Color{255, 220, 60, 220});
             // Small mine icon indicator (crosshair dot)
             float cx = rx + (cellSize - 2.0f) * 0.5f;
             float cy = ry + (cellSize - 2.0f) * 0.5f;
@@ -476,14 +476,14 @@ void RaylibApp::renderScrollbars() {
         int maxViewX = std::max(0, state.width - VIEW_CELLS);
         float trackW = VIEW_CELLS * cellSize;
         Rectangle hTrack = { boardOffset, boardOffset + VIEW_CELLS * cellSize + 6, trackW, scrollThickness };
-        DrawRectangleRounded(hTrack, 0.5f, 4, (Color){40,40,40,255});
+        DrawRectangleRounded(hTrack, 0.5f, 4, Color{40,40,40,255});
         if (maxViewX > 0) {
             float thumbW = std::max(30.0f, (float)VIEW_CELLS / state.width * trackW);
             float curPct = (float)viewX / maxViewX;
             float thumbX = hTrack.x + curPct * (trackW - thumbW);
             Rectangle hThumb = { thumbX, hTrack.y, thumbW, scrollThickness };
             bool hHover = CheckCollisionPointRec(mouse, hThumb);
-            DrawRectangleRounded(hThumb, 0.5f, 4, hHover ? (Color){170,170,170,255} : (Color){110,110,110,255});
+            DrawRectangleRounded(hThumb, 0.5f, 4, hHover ? Color{170,170,170,255} : Color{110,110,110,255});
 
             if (mouseDown) {
                 if (!hDragging && CheckCollisionPointRec(mouse, hThumb)) {
@@ -512,14 +512,14 @@ void RaylibApp::renderScrollbars() {
         int maxViewY = std::max(0, state.height - VIEW_CELLS);
         float trackH = VIEW_CELLS * cellSize;
         Rectangle vTrack = { boardOffset + VIEW_CELLS * cellSize + 6, boardOffset, scrollThickness, trackH };
-        DrawRectangleRounded(vTrack, 0.5f, 4, (Color){40,40,40,255});
+        DrawRectangleRounded(vTrack, 0.5f, 4, Color{40,40,40,255});
         if (maxViewY > 0) {
             float thumbH = std::max(30.0f, (float)VIEW_CELLS / state.height * trackH);
             float curPct = (float)viewY / maxViewY;
             float thumbY = vTrack.y + curPct * (trackH - thumbH);
             Rectangle vThumb = { vTrack.x, thumbY, scrollThickness, thumbH };
             bool vHover = CheckCollisionPointRec(mouse, vThumb);
-            DrawRectangleRounded(vThumb, 0.5f, 4, vHover ? (Color){170,170,170,255} : (Color){110,110,110,255});
+            DrawRectangleRounded(vThumb, 0.5f, 4, vHover ? Color{170,170,170,255} : Color{110,110,110,255});
 
             if (mouseDown) {
                 if (!vDragging && CheckCollisionPointRec(mouse, vThumb)) {

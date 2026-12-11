@@ -200,7 +200,7 @@ void RaylibApp::mapEditor() {
                 }
 
                 BeginDrawing();
-                ClearBackground((Color){22, 23, 25, 255});
+                ClearBackground(Color{22, 23, 25, 255});
 
                 for (int lx = 0; lx < VIEW_CELLS; ++lx) {
                     for (int ly = 0; ly < VIEW_CELLS; ++ly) {
@@ -220,12 +220,12 @@ void RaylibApp::mapEditor() {
                 for (int lx = 0; lx < VIEW_CELLS; ++lx) {
                     int mapX = editorViewX + lx;
                     if (mapX >= mw) continue;
-                    DrawText(TextFormat("%d", mapX + 1), (int)(lx * cellSize + boardOffset + cellSize * 0.35f), (int)(boardOffset - 16), 12, (Color){180,190,205,255});
+                    DrawText(TextFormat("%d", mapX + 1), (int)(lx * cellSize + boardOffset + cellSize * 0.35f), (int)(boardOffset - 16), 12, Color{180,190,205,255});
                 }
                 for (int ly = 0; ly < VIEW_CELLS; ++ly) {
                     int mapY = editorViewY + ly;
                     if (mapY >= mh) continue;
-                    DrawText(TextFormat("%d", mapY + 1), (int)(boardOffset - 16), (int)(ly * cellSize + boardOffset + cellSize * 0.28f), 12, (Color){180,190,205,255});
+                    DrawText(TextFormat("%d", mapY + 1), (int)(boardOffset - 16), (int)(ly * cellSize + boardOffset + cellSize * 0.28f), 12, Color{180,190,205,255});
                 }
 
                 for (const auto& zs : state.active_config.custom_zombie_spawns) {
@@ -245,14 +245,14 @@ void RaylibApp::mapEditor() {
 
                     float trackW = VIEW_CELLS * cellSize;
                     Rectangle hTrack = { boardOffset, boardOffset + VIEW_CELLS * cellSize + 6, trackW, scrollThicknessEditor };
-                    DrawRectangleRounded(hTrack, 0.5f, 4, (Color){40,40,40,255});
+                    DrawRectangleRounded(hTrack, 0.5f, 4, Color{40,40,40,255});
                     if (editorMaxViewX > 0) {
                         float thumbW = std::max(30.0f, (float)VIEW_CELLS / mw * trackW);
                         float curPct = (float)editorViewX / editorMaxViewX;
                         float thumbX = hTrack.x + curPct * (trackW - thumbW);
                         Rectangle hThumb = { thumbX, hTrack.y, thumbW, scrollThicknessEditor };
                         bool hHover = CheckCollisionPointRec(mouse, hThumb);
-                        DrawRectangleRounded(hThumb, 0.5f, 4, hHover ? (Color){170,170,170,255} : (Color){110,110,110,255});
+                        DrawRectangleRounded(hThumb, 0.5f, 4, hHover ? Color{170,170,170,255} : Color{110,110,110,255});
 
                         if (mouseDown) {
                             if (!ehDragging && CheckCollisionPointRec(mouse, hThumb)) {
@@ -280,14 +280,14 @@ void RaylibApp::mapEditor() {
 
                     float trackH = VIEW_CELLS * cellSize;
                     Rectangle vTrack = { boardOffset + VIEW_CELLS * cellSize + 6, boardOffset, scrollThicknessEditor, trackH };
-                    DrawRectangleRounded(vTrack, 0.5f, 4, (Color){40,40,40,255});
+                    DrawRectangleRounded(vTrack, 0.5f, 4, Color{40,40,40,255});
                     if (editorMaxViewY > 0) {
                         float thumbH = std::max(30.0f, (float)VIEW_CELLS / mh * trackH);
                         float curPct = (float)editorViewY / editorMaxViewY;
                         float thumbY = vTrack.y + curPct * (trackH - thumbH);
                         Rectangle vThumb = { vTrack.x, thumbY, scrollThicknessEditor, thumbH };
                         bool vHover = CheckCollisionPointRec(mouse, vThumb);
-                        DrawRectangleRounded(vThumb, 0.5f, 4, vHover ? (Color){170,170,170,255} : (Color){110,110,110,255});
+                        DrawRectangleRounded(vThumb, 0.5f, 4, vHover ? Color{170,170,170,255} : Color{110,110,110,255});
 
                         if (mouseDown) {
                             if (!evDragging && CheckCollisionPointRec(mouse, vThumb)) {
@@ -309,16 +309,16 @@ void RaylibApp::mapEditor() {
 
                 // ── Map size row ──
                 // ── Map size row ──
-                DrawText("Map Size:", (int)colTerrainX, 15, 18, (Color){255, 140, 220, 255});
+                DrawText("Map Size:", (int)colTerrainX, 15, 18, Color{255, 140, 220, 255});
 
-                DrawRectangleRec(mapWField, (Color){35,35,38,255});
+                DrawRectangleRec(mapWField, Color{35,35,38,255});
                 drawCenteredText(TextFormat("Width: %d", mw), mapWField, 15, WHITE);
                 DrawRectangleRec(mapWMinus, DARKGRAY);
                 drawCenteredText("-", mapWMinus, 16, WHITE);
                 DrawRectangleRec(mapWPlus, DARKGRAY);
                 drawCenteredText("+", mapWPlus, 16, WHITE);
 
-                DrawRectangleRec(mapHField, (Color){35,35,38,255});
+                DrawRectangleRec(mapHField, Color{35,35,38,255});
                 drawCenteredText(TextFormat("Height: %d", mh), mapHField, 15, WHITE);
                 DrawRectangleRec(mapHMinus, DARKGRAY);
                 drawCenteredText("-", mapHMinus, 16, WHITE);
@@ -326,23 +326,23 @@ void RaylibApp::mapEditor() {
                 drawCenteredText("+", mapHPlus, 16, WHITE);
 
                 DrawText("Shrinking removes terrain/zombies outside new bounds; Human position may unset.",
-                         (int)mapWField.x, (int)(mapWField.y + mapWField.height + 6), 12, (Color){255,200,80,255});
+                         (int)mapWField.x, (int)(mapWField.y + mapWField.height + 6), 12, Color{255,200,80,255});
 
                 // ── Column 1: Terrain ──
-                DrawText("Terrain:", (int)brushDirt.x, btnStartY - 24.0f, 18, (Color){255, 140, 220, 255});
-                DrawRectangleRec(brushDirt, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Dirt) ? (Color){160,90,40,255} : DARKGRAY);
+                DrawText("Terrain:", (int)brushDirt.x, btnStartY - 24.0f, 18, Color{255, 140, 220, 255});
+                DrawRectangleRec(brushDirt, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Dirt) ? Color{160,90,40,255} : DARKGRAY);
                 drawCenteredText("Dirt", brushDirt, 16, WHITE);
                 boardArt.draw(art::Sprite::Dirt,{brushDirt.x+6,brushDirt.y+4,28,28});
-                DrawRectangleRec(brushWall, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Wall) ? (Color){110,110,120,255} : DARKGRAY);
+                DrawRectangleRec(brushWall, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Wall) ? Color{110,110,120,255} : DARKGRAY);
                 drawCenteredText("Wall", brushWall, 16, WHITE);
                 boardArt.draw(art::Sprite::Wall,{brushWall.x+6,brushWall.y+4,28,28});
-                DrawRectangleRec(brushWater, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Water) ? (Color){60,120,180,255} : DARKGRAY);
+                DrawRectangleRec(brushWater, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Water) ? Color{60,120,180,255} : DARKGRAY);
                 drawCenteredText("Water", brushWater, 16, WHITE);
                 boardArt.draw(art::Sprite::Water,{brushWater.x+6,brushWater.y+4,28,28});
-                DrawRectangleRec(brushForest, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Forest) ? (Color){50,150,60,255} : DARKGRAY);
+                DrawRectangleRec(brushForest, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Forest) ? Color{50,150,60,255} : DARKGRAY);
                 drawCenteredText("Forest", brushForest, 16, WHITE);
                 boardArt.draw(art::Sprite::Forest,{brushForest.x+6,brushForest.y+4,28,28});
-                DrawRectangleRec(brushIce, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Ice) ? (Color){140,200,240,255} : DARKGRAY);
+                DrawRectangleRec(brushIce, (!editorPlacingZombie && !editorPlacingHuman && editorSelectedTerrain == Terrain::Ice) ? Color{140,200,240,255} : DARKGRAY);
                 drawCenteredText("Ice", brushIce, 16, WHITE);
                 boardArt.draw(art::Sprite::Ice,{brushIce.x+6,brushIce.y+4,28,28});
                 auto terrainNameStr = [](Terrain t) -> const char* {
@@ -355,45 +355,45 @@ void RaylibApp::mapEditor() {
                         default: return "?";
                     }
                 };
-                DrawRectangleRec(brushResetTerrain, (Color){140,20,20,255});
+                DrawRectangleRec(brushResetTerrain, Color{140,20,20,255});
                 drawCenteredText(TextFormat("Fill All: %s", terrainNameStr(editorSelectedTerrain)), brushResetTerrain, 14, WHITE);
 
                 // ── Column 2: Zombies ──
-                DrawText("Zombies:", (int)brushZClever.x, btnStartY - 24.0f, 18, (Color){255, 140, 220, 255});
+                DrawText("Zombies:", (int)brushZClever.x, btnStartY - 24.0f, 18, Color{255, 140, 220, 255});
                 auto zBrushColor = [&](ZombieType t, bool erase) -> Color {
                     if (editorPlacingZombie && ((erase && editorEraseZombieMode) || (!erase && !editorEraseZombieMode && editorSelectedZombieType == t)))
-                        return (Color){200, 60, 60, 255};
+                        return Color{200, 60, 60, 255};
                     return DARKGRAY;
                 };
                 DrawRectangleRec(brushZClever, zBrushColor(ZombieType::Clever, false));
-                drawCenteredText("Clever", brushZClever, 15, (Color){45,175,90,255});
+                drawCenteredText("Clever", brushZClever, 15, Color{45,175,90,255});
                 boardArt.draw(art::Sprite::Clever,{brushZClever.x+6,brushZClever.y+4,28,28});
                 DrawRectangleRec(brushZFast, zBrushColor(ZombieType::Fast, false));
-                drawCenteredText("Fast", brushZFast, 15, (Color){55,168,255,255});
+                drawCenteredText("Fast", brushZFast, 15, Color{55,168,255,255});
                 boardArt.draw(art::Sprite::Fast,{brushZFast.x+6,brushZFast.y+4,28,28});
                 DrawRectangleRec(brushZExplode, zBrushColor(ZombieType::Exploding, false));
-                drawCenteredText("Exploding", brushZExplode, 15, (Color){220,110,15,255});
+                drawCenteredText("Exploding", brushZExplode, 15, Color{220,110,15,255});
                 boardArt.draw(art::Sprite::Exploder,{brushZExplode.x+6,brushZExplode.y+4,28,28});
                 DrawRectangleRec(brushZVampire, zBrushColor(ZombieType::Vampire, false));
-                drawCenteredText("Vampire", brushZVampire, 15, (Color){130,30,130,255});
+                drawCenteredText("Vampire", brushZVampire, 15, Color{130,30,130,255});
                 boardArt.draw(art::Sprite::Vampire,{brushZVampire.x+6,brushZVampire.y+4,28,28});
                 DrawRectangleRec(brushZSick, zBrushColor(ZombieType::Sick, false));
-                drawCenteredText("Sick", brushZSick, 15, (Color){210,190,65,255});
+                drawCenteredText("Sick", brushZSick, 15, Color{210,190,65,255});
                 boardArt.draw(art::Sprite::Sick,{brushZSick.x+6,brushZSick.y+4,28,28});
                 DrawRectangleRec(brushZCorruptor, zBrushColor(ZombieType::Corruptor, false));
-                drawCenteredText("Corruptor", brushZCorruptor, 15, (Color){0,210,190,255});
+                drawCenteredText("Corruptor", brushZCorruptor, 15, Color{0,210,190,255});
                 boardArt.draw(art::Sprite::Corruptor,{brushZCorruptor.x+6,brushZCorruptor.y+4,28,28});
-                DrawRectangleRec(brushZErase, (editorPlacingZombie && editorEraseZombieMode) ? (Color){200,60,60,255} : DARKGRAY);
+                DrawRectangleRec(brushZErase, (editorPlacingZombie && editorEraseZombieMode) ? Color{200,60,60,255} : DARKGRAY);
                 drawCenteredText("Erase Zombie", brushZErase, 15, WHITE);
-                DrawRectangleRec(brushZEraseAll, (Color){140,20,20,255});
+                DrawRectangleRec(brushZEraseAll, Color{140,20,20,255});
                 drawCenteredText("Erase All Zombies", brushZEraseAll, 15, WHITE);
                 if (state.active_config.custom_zombie_spawns.empty()) {
                     DrawText("(random spawn)", (int)brushZClever.x, (int)(brushZEraseAll.y + brushZEraseAll.height + 8), 13, LIGHTGRAY);
                 }
 
                 // ── Column 3: Human ──
-                DrawText("Human:", (int)brushHuman.x, btnStartY - 24.0f, 18, (Color){255, 140, 220, 255});
-                DrawRectangleRec(brushHuman, editorPlacingHuman ? (Color){200,60,60,255} : DARKGRAY);
+                DrawText("Human:", (int)brushHuman.x, btnStartY - 24.0f, 18, Color{255, 140, 220, 255});
+                DrawRectangleRec(brushHuman, editorPlacingHuman ? Color{200,60,60,255} : DARKGRAY);
                 drawCenteredText("Place Human", brushHuman, 15, WHITE);
                 boardArt.draw(art::Sprite::Human,{brushHuman.x+6,brushHuman.y+4,28,28});
                 DrawRectangleRec(brushHumanUnset, DARKGRAY);
@@ -402,24 +402,24 @@ void RaylibApp::mapEditor() {
                     DrawText("(random spawn)", (int)brushHuman.x, (int)(brushHumanUnset.y + brushHumanUnset.height + 8), 13, LIGHTGRAY);
                 }
 
-                DrawRectangleRec(saveReturnBtn, (Color){15,110,15,255});
+                DrawRectangleRec(saveReturnBtn, Color{15,110,15,255});
                 drawCenteredText("Save & Return", saveReturnBtn, 16, WHITE);
-                DrawRectangleRec(resetMapBtn, (Color){140,20,20,255});
+                DrawRectangleRec(resetMapBtn, Color{140,20,20,255});
                 drawCenteredText("Reset to Empty Map", resetMapBtn, 16, WHITE);
 
                 if (showConfirmEraseAllZombies) {
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), (Color){0, 0, 0, 150});
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 220, GetScreenHeight()/2.0f - 80, 440, 160 };
-                    DrawRectangleRec(popup, (Color){35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, (Color){100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
+                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
                     DrawText("Erase ALL placed zombies from this map?", (int)popup.x + 20, (int)popup.y + 25, 16, RAYWHITE);
-                    DrawText("This cannot be undone.", (int)popup.x + 20, (int)popup.y + 50, 14, (Color){255,200,80,255});
+                    DrawText("This cannot be undone.", (int)popup.x + 20, (int)popup.y + 50, 14, Color{255,200,80,255});
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 100, 170, 40 };
                     Rectangle noBtn  = { popup.x + 230, popup.y + 100, 170, 40 };
-                    DrawRectangleRec(yesBtn, (Color){160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
                     drawCenteredText("Yes, Erase All", yesBtn, 15, WHITE);
-                    DrawRectangleRec(noBtn, (Color){60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
                     drawCenteredText("Cancel", noBtn, 15, WHITE);
 
                     if (mouseClicked && !eraseAllZombiesJustOpened && CheckCollisionPointRec(mouse, yesBtn)) {
@@ -432,19 +432,19 @@ void RaylibApp::mapEditor() {
                 }
 
                 if (showConfirmResetMap) {
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), (Color){0, 0, 0, 150});
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 220, GetScreenHeight()/2.0f - 80, 440, 160 };
-                    DrawRectangleRec(popup, (Color){35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, (Color){100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
+                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
                     DrawText("Reset map to empty?", (int)popup.x + 20, (int)popup.y + 22, 16, RAYWHITE);
-                    DrawText("(All Dirt, no zombies, no Human)", (int)popup.x + 20, (int)popup.y + 44, 13, (Color){200,200,200,255});
-                    DrawText("This cannot be undone.", (int)popup.x + 20, (int)popup.y + 68, 14, (Color){255,200,80,255});
+                    DrawText("(All Dirt, no zombies, no Human)", (int)popup.x + 20, (int)popup.y + 44, 13, Color{200,200,200,255});
+                    DrawText("This cannot be undone.", (int)popup.x + 20, (int)popup.y + 68, 14, Color{255,200,80,255});
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 100, 170, 40 };
                     Rectangle noBtn  = { popup.x + 230, popup.y + 100, 170, 40 };
-                    DrawRectangleRec(yesBtn, (Color){160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
                     drawCenteredText("Yes, Reset", yesBtn, 15, WHITE);
-                    DrawRectangleRec(noBtn, (Color){60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
                     drawCenteredText("Cancel", noBtn, 15, WHITE);
 
                     if (mouseClicked && !resetMapJustOpened && CheckCollisionPointRec(mouse, yesBtn)) {
@@ -459,20 +459,20 @@ void RaylibApp::mapEditor() {
                 }
 
                 if (showConfirmResetTerrain) {
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), (Color){0, 0, 0, 150});
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 220, GetScreenHeight()/2.0f - 80, 440, 160 };
-                    DrawRectangleRec(popup, (Color){35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, (Color){100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
+                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
                     DrawText(TextFormat("Fill ALL terrain with %s?", terrainNameStr(editorSelectedTerrain)),
                              (int)popup.x + 20, (int)popup.y + 22, 16, RAYWHITE);
-                    DrawText("Zombies and Human position are kept.", (int)popup.x + 20, (int)popup.y + 44, 13, (Color){200,200,200,255});
-                    DrawText("This cannot be undone.", (int)popup.x + 20, (int)popup.y + 68, 14, (Color){255,200,80,255});
+                    DrawText("Zombies and Human position are kept.", (int)popup.x + 20, (int)popup.y + 44, 13, Color{200,200,200,255});
+                    DrawText("This cannot be undone.", (int)popup.x + 20, (int)popup.y + 68, 14, Color{255,200,80,255});
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 100, 170, 40 };
                     Rectangle noBtn  = { popup.x + 230, popup.y + 100, 170, 40 };
-                    DrawRectangleRec(yesBtn, (Color){160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
                     drawCenteredText("Yes, Fill", yesBtn, 15, WHITE);
-                    DrawRectangleRec(noBtn, (Color){60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
                     drawCenteredText("Cancel", noBtn, 15, WHITE);
 
                     if (mouseClicked && !resetTerrainJustOpened && CheckCollisionPointRec(mouse, yesBtn)) {
@@ -485,18 +485,18 @@ void RaylibApp::mapEditor() {
                 }
 
                 if (showConfirmExitGame) {
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), (Color){0, 0, 0, 150});
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 240, GetScreenHeight()/2.0f - 90, 480, 180 };
-                    DrawRectangleRec(popup, (Color){35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, (Color){100, 100, 100, 255});
-                    DrawText("WARNING: All unsaved progress will be lost!", (int)popup.x + 20, (int)popup.y + 20, 15, (Color){255,200,80,255});
+                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
+                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
+                    DrawText("WARNING: All unsaved progress will be lost!", (int)popup.x + 20, (int)popup.y + 20, 15, Color{255,200,80,255});
                     DrawText("Are you sure you want to quit the game?", (int)popup.x + 20, (int)popup.y + 45, 15, RAYWHITE);
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 110, 180, 40 };
                     Rectangle noBtn  = { popup.x + 260, popup.y + 110, 180, 40 };
-                    DrawRectangleRec(yesBtn, (Color){160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
                     drawCenteredText("Yes, Quit Game", yesBtn, 16, WHITE);
-                    DrawRectangleRec(noBtn, (Color){60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
                     drawCenteredText("Cancel", noBtn, 16, WHITE);
 
     #ifndef __EMSCRIPTEN__

@@ -35,7 +35,7 @@ elif platform == "macos-universal":
                        "CFBundleName": "ZomChess", "CFBundlePackageType": "APPL",
                        "CFBundleVersion": "1", "CFBundleShortVersionString": "1.0",
                        "LSMinimumSystemVersion": "12.0", "NSHighResolutionCapable": True}, f)
-    subprocess.run(["lipo", "-verify_arch", "x86_64", "arm64", str(executable)], check=True)
+    subprocess.run(["lipo", str(executable), "-verify_arch", "x86_64", "arm64"], check=True)
     subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
     subprocess.run(["ditto", "-c", "-k", "--keepParent", str(stage), str(dist / (name + ".zip"))], check=True)
 elif platform == "linux-x86_64":

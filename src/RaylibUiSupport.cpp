@@ -8,23 +8,23 @@
 
 Color zombieColor(ZombieType t) {
     switch (t) {
-        case ZombieType::Fast:       return (Color){55, 168, 255, 255};
-        case ZombieType::Exploding:  return (Color){220, 110, 15, 255};
-        case ZombieType::Vampire:    return (Color){130, 30, 130, 255};
-        case ZombieType::Sick:       return (Color){210, 190, 65, 255};
-        case ZombieType::Corruptor:  return (Color){0, 210, 190, 255};   // teal/cyan — distinct from all others
-        default:                     return (Color){45, 175, 90, 255};
+        case ZombieType::Fast:       return Color{55, 168, 255, 255};
+        case ZombieType::Exploding:  return Color{220, 110, 15, 255};
+        case ZombieType::Vampire:    return Color{130, 30, 130, 255};
+        case ZombieType::Sick:       return Color{210, 190, 65, 255};
+        case ZombieType::Corruptor:  return Color{0, 210, 190, 255};   // teal/cyan — distinct from all others
+        default:                     return Color{45, 175, 90, 255};
     }
 }
 
 Color terrainColor(Terrain t) {
     switch (t) {
-        case Terrain::Wall:   return (Color){60, 62, 66, 255};
-        case Terrain::Water:  return (Color){35, 75, 115, 255};
-        case Terrain::Forest: return (Color){34, 110, 48, 255};
-        case Terrain::Ice:    return (Color){160, 210, 240, 255};
-        case Terrain::Fire:   return (Color){220, 100, 20, 255};
-        default:              return (Color){105, 60, 35, 255};
+        case Terrain::Wall:   return Color{60, 62, 66, 255};
+        case Terrain::Water:  return Color{35, 75, 115, 255};
+        case Terrain::Forest: return Color{34, 110, 48, 255};
+        case Terrain::Ice:    return Color{160, 210, 240, 255};
+        case Terrain::Fire:   return Color{220, 100, 20, 255};
+        default:              return Color{105, 60, 35, 255};
     }
 }
 
@@ -86,11 +86,11 @@ Position getWarpDisplayPos(const GameState& state, Position actualPos) {
 bool drawCheckbox(Vector2 mouse, bool clicked, float x, float y, bool checked, const char* label, int fontSize) {
     const float boxSize = 22.0f;
     Rectangle box = { x, y, boxSize, boxSize };
-    DrawRectangleRec(box, (Color){35, 35, 38, 255});
-    DrawRectangleLinesEx(box, 2, (Color){110, 110, 110, 255});
+    DrawRectangleRec(box, Color{35, 35, 38, 255});
+    DrawRectangleLinesEx(box, 2, Color{110, 110, 110, 255});
     if (checked) {
-        DrawLineEx((Vector2){x + 4, y + 11}, (Vector2){x + 9, y + 17}, 3.0f, (Color){60, 220, 120, 255});
-        DrawLineEx((Vector2){x + 9, y + 17}, (Vector2){x + 18, y + 5}, 3.0f, (Color){60, 220, 120, 255});
+        DrawLineEx(Vector2{x + 4, y + 11}, Vector2{x + 9, y + 17}, 3.0f, Color{60, 220, 120, 255});
+        DrawLineEx(Vector2{x + 9, y + 17}, Vector2{x + 18, y + 5}, 3.0f, Color{60, 220, 120, 255});
     }
     if (label && label[0]) {
         DrawText(label, (int)(x + boxSize + 8), (int)(y + (boxSize - fontSize) / 2.0f - 1), fontSize, RAYWHITE);

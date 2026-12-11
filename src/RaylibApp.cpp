@@ -138,7 +138,7 @@ void RaylibApp::drawCenteredText(const char* text, Rectangle box, float fontSize
     Vector2 sz = MeasureTextEx(gameFont, text, fontSize, 1.0f);
     float tx = box.x + (box.width - sz.x) / 2.0f;
     float ty = box.y + (box.height - sz.y) / 2.0f;
-    DrawTextEx(gameFont, text, (Vector2){tx, ty}, fontSize, 1.0f, color);
+    DrawTextEx(gameFont, text, Vector2{tx, ty}, fontSize, 1.0f, color);
 }
 void RaylibApp::centerViewOnHuman() {
     int maxVX = std::max(0, state.width - VIEW_CELLS);
@@ -149,13 +149,13 @@ void RaylibApp::centerViewOnHuman() {
 void RaylibApp::drawSlider(const char* label, int* val, int minV, int maxV, float y, Color barColor) {
     DrawText(TextFormat("%s: %d", label, *val), (int)sliderX, (int)y, 16, RAYWHITE);
     Rectangle track = { sliderX, y + 22, sliderW, 8 };
-    DrawRectangleRounded(track, 0.5f, 4, (Color){40,40,40,255});
+    DrawRectangleRounded(track, 0.5f, 4, Color{40,40,40,255});
     float pct = (float)(*val - minV) / (float)(maxV - minV);
     Rectangle fill = { sliderX, y + 22, sliderW * pct, 8 };
     DrawRectangleRounded(fill, 0.5f, 4, barColor);
     float knobX = sliderX + sliderW * pct;
     DrawCircle((int)knobX, (int)(y + 26), 6.0f, RAYWHITE);
-    if (mouseDown && CheckCollisionPointRec(mouse, (Rectangle){sliderX - 10, y, sliderW + 20, 36})) {
+    if (mouseDown && CheckCollisionPointRec(mouse, Rectangle{sliderX - 10, y, sliderW + 20, 36})) {
         float p = (mouse.x - sliderX) / sliderW;
         p = std::max(0.0f, std::min(1.0f, p));
         *val = minV + (int)std::round(p * (maxV - minV));

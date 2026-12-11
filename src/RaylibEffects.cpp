@@ -120,7 +120,7 @@ void RaylibApp::renderEffects() {
             }
         } else if (state.active_fx.type == FXType::Shotgun) {
             float intensity = sqrtf(progress);
-            Color blastColor = (Color){255, 130, 30, (unsigned char)(intensity * 180)};
+            Color blastColor = Color{255, 130, 30, (unsigned char)(intensity * 180)};
             for (const auto& p : state.active_fx.blast_cells) {
                 int bx = p.x - viewX, by = p.y - viewY;
                 if (bx < 0 || bx >= VIEW_CELLS || by < 0 || by >= VIEW_CELLS) continue;
@@ -132,7 +132,7 @@ void RaylibApp::renderEffects() {
             // Flickering/blinking effect: alternates between bright flash and dim
             float flash = 0.2f + 0.8f * std::abs(sinf(state.active_fx.timer * 35.0f));
             float intensity = progress * flash;
-            Color blastColor = (Color){255, 50, 10, (unsigned char)(intensity * 240)};
+            Color blastColor = Color{255, 50, 10, (unsigned char)(intensity * 240)};
             for (const auto& p : state.active_fx.blast_cells) {
                 int bx = p.x - viewX, by = p.y - viewY;
                 if (bx < 0 || bx >= VIEW_CELLS || by < 0 || by >= VIEW_CELLS) continue;
@@ -145,7 +145,7 @@ void RaylibApp::renderEffects() {
                 int bx = p.x - viewX, by = p.y - viewY;
                 if (bx < 0 || bx >= VIEW_CELLS || by < 0 || by >= VIEW_CELLS) continue;
                 DrawRectangle((int)(bx * cellSize + boardOffset + 2), (int)(by * cellSize + boardOffset + 2),
-                              (int)(cellSize - 4), (int)(cellSize - 4), (Color){80, 220, 255, (unsigned char)(progress * 130)});
+                              (int)(cellSize - 4), (int)(cellSize - 4), Color{80, 220, 255, (unsigned char)(progress * 130)});
             }
             // Draw all lightning bolts simultaneously
             for (size_t si = 0; si < state.active_fx.lightning_strikes.size(); ++si) {
@@ -187,8 +187,8 @@ void RaylibApp::renderEffects() {
                 for (size_t i = 0; i + 1 < trunk.size(); ++i) {
                     float segT = (float)i / (trunk.size() - 1);
                     float thickness = 8.0f * (1.0f - segT) + 1.2f;
-                    DrawLineEx(trunk[i], trunk[i+1], thickness + 3.0f, (Color){255, 225, 80, (unsigned char)(boltA * 0.45f)});
-                    DrawLineEx(trunk[i], trunk[i+1], thickness, (Color){255, 250, 190, boltA});
+                    DrawLineEx(trunk[i], trunk[i+1], thickness + 3.0f, Color{255, 225, 80, (unsigned char)(boltA * 0.45f)});
+                    DrawLineEx(trunk[i], trunk[i+1], thickness, Color{255, 250, 190, boltA});
                 }
 
                 // Root-like branches near the top (first 2-3 segments only)
@@ -201,19 +201,19 @@ void RaylibApp::renderEffects() {
                         float branchLen = 16.0f - i * 3.0f;
                         Vector2 tip = { base.x + side * (10.0f + std::abs(bn) * 14.0f), by2 + branchLen * 0.5f };
                         float bthick = 2.5f - i * 0.5f;
-                        DrawLineEx(base, tip, bthick + 2.0f, (Color){255, 220, 70, (unsigned char)(boltA * 0.3f)});
-                        DrawLineEx(base, tip, bthick, (Color){255, 245, 170, (unsigned char)(boltA * 0.8f)});
+                        DrawLineEx(base, tip, bthick + 2.0f, Color{255, 220, 70, (unsigned char)(boltA * 0.3f)});
+                        DrawLineEx(base, tip, bthick, Color{255, 245, 170, (unsigned char)(boltA * 0.8f)});
                     }
                 }
 
                 // Bright core flash at the exact strike point, strongest at start, fading with progress
                 float flashIntensity = progress; // progress already goes 1 -> 0 over lifetime
-                DrawCircle((int)targetX, (int)targetY, 5.0f, (Color){255, 255, 225, (unsigned char)(255 * flashIntensity)});
-                DrawCircle((int)targetX, (int)targetY, 11.0f, (Color){255, 225, 90, (unsigned char)(140 * flashIntensity)});
+                DrawCircle((int)targetX, (int)targetY, 5.0f, Color{255, 255, 225, (unsigned char)(255 * flashIntensity)});
+                DrawCircle((int)targetX, (int)targetY, 11.0f, Color{255, 225, 90, (unsigned char)(140 * flashIntensity)});
             }
         } else if (state.active_fx.type == FXType::DarkCloud) {
             DrawRectangle((int)boardOffset, (int)boardOffset, (int)(VIEW_CELLS * cellSize), (int)(VIEW_CELLS * cellSize),
-                          (Color){0, 0, 0, (unsigned char)((1.0f - progress) * 200)});
+                          Color{0, 0, 0, (unsigned char)((1.0f - progress) * 200)});
         } else if (state.active_fx.type == FXType::WarpBolt) {
             float t = 1.0f - progress; // 0 -> 1 over time
 
@@ -228,7 +228,7 @@ void RaylibApp::renderEffects() {
                 Vector2 e = { state.active_fx.end_p.x   - viewX * cellSize, state.active_fx.end_p.y   - viewY * cellSize };
                 Vector2 pos = { s.x + (e.x - s.x) * flyT, s.y + (e.y - s.y) * flyT };
                 boardArt.draw(art::Sprite::Warp,{pos.x-12,pos.y-12,24,24},int(t*9),WHITE,flyT*180);
-                DrawCircle((int)pos.x, (int)pos.y, 10.0f, (Color){180, 80, 255, 100});
+                DrawCircle((int)pos.x, (int)pos.y, 10.0f, Color{180, 80, 255, 100});
             } else {
                 // Phase 2/3: both cells darken then brighten
                 float blackness;
@@ -241,14 +241,14 @@ void RaylibApp::renderEffects() {
                     if (bx < 0 || bx >= VIEW_CELLS || by < 0 || by >= VIEW_CELLS) continue;
                     unsigned char blackA = (unsigned char)(blackness * 255);
                     DrawRectangle((int)(bx * cellSize + boardOffset), (int)(by * cellSize + boardOffset),
-                                  (int)(cellSize - 2), (int)(cellSize - 2), (Color){5, 0, 15, blackA});
+                                  (int)(cellSize - 2), (int)(cellSize - 2), Color{5, 0, 15, blackA});
                     float swirl = GetTime() * 6.0f + (p.x + p.y);
                     for (int i = 0; i < 4; ++i) {
                         float ang = swirl + i * (PI / 2.0f);
                         float r = 14.0f * blackness;
                         float px = bx * cellSize + boardOffset + cellSize/2.0f + cosf(ang) * r;
                         float py = by * cellSize + boardOffset + cellSize/2.0f + sinf(ang) * r;
-                        DrawCircle((int)px, (int)py, 3.0f, (Color){150, 60, 255, blackA});
+                        DrawCircle((int)px, (int)py, 3.0f, Color{150, 60, 255, blackA});
                     }
                 }
             }
@@ -292,7 +292,7 @@ void RaylibApp::renderEffects() {
         if (flx < 0 || flx >= VIEW_CELLS || fly < 0 || fly >= VIEW_CELLS) continue;
         float cx = flx * cellSize + boardOffset + cellSize / 2.0f;
         float cy = fly * cellSize + boardOffset + cellSize / 2.0f;
-        Color col = ft.amount > 0 ? (Color){50, 255, 50, alpha} : (Color){255, 50, 50, alpha};
+        Color col = ft.amount > 0 ? Color{50, 255, 50, alpha} : Color{255, 50, 50, alpha};
         DrawText(TextFormat("%s%d", ft.amount > 0 ? "+" : "", ft.amount), (int)cx - 8, (int)(cy - 15 - progress * 25.0f), 16, col);
     }
 
@@ -308,7 +308,7 @@ void RaylibApp::renderEffects() {
             float p = state.turn_banner_fx.timer / state.turn_banner_fx.max_duration;
             a = (unsigned char)(255 * p);
         }
-        DrawTextEx(gameFont, bannerStr.c_str(), (Vector2){bannerCX - sz.x/2, bannerCY - sz.y/2}, fontSize, 1.0f, (Color){255, 245, 120, a});
+        DrawTextEx(gameFont, bannerStr.c_str(), Vector2{bannerCX - sz.x/2, bannerCY - sz.y/2}, fontSize, 1.0f, Color{255, 245, 120, a});
     }
 
     // ── Multikill banner ──
@@ -320,20 +320,20 @@ void RaylibApp::renderEffects() {
         unsigned char a = (unsigned char)(255 * fade);
         int k = state.pending_multikill_count;
         Color textCol;
-        if      (k >= 9) textCol = (Color){255, 60, 255, a};
-        else if (k >= 7) textCol = (Color){255, 80, 40, a};
-        else if (k >= 5) textCol = (Color){255, 160, 20, a};
-        else if (k >= 3) textCol = (Color){255, 240, 40, a};
-        else             textCol = (Color){200, 255, 100, a};
+        if      (k >= 9) textCol = Color{255, 60, 255, a};
+        else if (k >= 7) textCol = Color{255, 80, 40, a};
+        else if (k >= 5) textCol = Color{255, 160, 20, a};
+        else if (k >= 3) textCol = Color{255, 240, 40, a};
+        else             textCol = Color{200, 255, 100, a};
 
         float bannerCX = boardOffset + VIEW_CELLS * cellSize * 0.5f;
         float bannerCY = boardOffset + VIEW_CELLS * cellSize * 0.5f - 22.0f;
         Vector2 sz = MeasureTextEx(gameFont, state.multikill_banner.c_str(), 44.0f, 1.0f);
-        DrawTextEx(gameFont, state.multikill_banner.c_str(), (Vector2){bannerCX - sz.x/2 + 2, bannerCY - sz.y/2 + 2}, 44.0f, 1.0f, (Color){0, 0, 0, (unsigned char)(a * 0.6f)});
-        DrawTextEx(gameFont, state.multikill_banner.c_str(), (Vector2){bannerCX - sz.x/2, bannerCY - sz.y/2}, 44.0f, 1.0f, textCol);
+        DrawTextEx(gameFont, state.multikill_banner.c_str(), Vector2{bannerCX - sz.x/2 + 2, bannerCY - sz.y/2 + 2}, 44.0f, 1.0f, Color{0, 0, 0, (unsigned char)(a * 0.6f)});
+        DrawTextEx(gameFont, state.multikill_banner.c_str(), Vector2{bannerCX - sz.x/2, bannerCY - sz.y/2}, 44.0f, 1.0f, textCol);
 
         std::string sub = TextFormat("%d kills in one action", k);
         Vector2 subSz = MeasureTextEx(gameFont, sub.c_str(), 18.0f, 1.0f);
-        DrawTextEx(gameFont, sub.c_str(), (Vector2){bannerCX - subSz.x/2, bannerCY + 22 - subSz.y/2}, 18.0f, 1.0f, (Color){255, 210, 60, a});
+        DrawTextEx(gameFont, sub.c_str(), Vector2{bannerCX - subSz.x/2, bannerCY + 22 - subSz.y/2}, 18.0f, 1.0f, Color{255, 210, 60, a});
     }
 }

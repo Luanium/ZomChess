@@ -1,3 +1,7 @@
+## Native CI compatibility fixes
+
+- Replace nonstandard C compound literals with standard C++ initialization for MSVC. Correct macOS universal architecture verification and update CI actions to Node 24 versions.
+
 ## Native release automation
 
 - Add GitHub Actions native builds for Linux x86-64, Windows x64 and universal macOS, with pinned Raylib, downloadable archives and draft tagged releases. Preserve local Linux and Web build paths.

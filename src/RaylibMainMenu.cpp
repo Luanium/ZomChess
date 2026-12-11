@@ -84,7 +84,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 }
 
                 BeginDrawing();
-                ClearBackground((Color){22, 23, 25, 255});
+                ClearBackground(Color{22, 23, 25, 255});
                 DrawText("ZomChess", 60, 40, 48, RAYWHITE);
 
                 // ── Music / SFX / Survival toggles ──
@@ -123,49 +123,49 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 DrawRectangleRounded(tutorialBtn,.2f,4,Color{28,106,108,255});
                 drawCenteredText("INTERACTIVE TUTORIAL",tutorialBtn,16,WHITE);
                 // ── Left column: Quick Play ──
-                DrawText("Quick Play", 60, 160, 22, (Color){130, 220, 255, 255});
-                DrawRectangleRec(easyBtn, (Color){0,150,0,255});
+                DrawText("Quick Play", 60, 160, 22, Color{130, 220, 255, 255});
+                DrawRectangleRec(easyBtn, Color{0,150,0,255});
                 drawCenteredText("EASY", easyBtn, 20, WHITE);
-                DrawRectangleRec(mediumBtn, (Color){150,150,0,255});
+                DrawRectangleRec(mediumBtn, Color{150,150,0,255});
                 drawCenteredText("MEDIUM", mediumBtn, 20, WHITE);
-                DrawRectangleRec(hardBtn, (Color){200,100,0,255});
+                DrawRectangleRec(hardBtn, Color{200,100,0,255});
                 drawCenteredText("HARD", hardBtn, 20, WHITE);
-                DrawRectangleRec(unfairBtn, (Color){200,0,0,255});
+                DrawRectangleRec(unfairBtn, Color{200,0,0,255});
                 drawCenteredText("UNFAIR", unfairBtn, 20, WHITE);
 
     #ifndef __EMSCRIPTEN__
-                DrawText("Challenge Files", 60, 415, 18, (Color){230, 210, 100, 255});
-                DrawRectangleRec(exportBtn, (Color){0,110,110,255});
+                DrawText("Challenge Files", 60, 415, 18, Color{230, 210, 100, 255});
+                DrawRectangleRec(exportBtn, Color{0,110,110,255});
                 drawCenteredText("Export .zom", exportBtn, 15, WHITE);
-                DrawRectangleRec(importBtn, (Color){110,90,0,255});
+                DrawRectangleRec(importBtn, Color{110,90,0,255});
                 drawCenteredText("Import .zom", importBtn, 15, WHITE);
 
-                DrawRectangleRec(startCustomBtn, hasImportedConfig ? (Color){160,60,180,255} : (Color){60,60,60,255});
+                DrawRectangleRec(startCustomBtn, hasImportedConfig ? Color{160,60,180,255} : Color{60,60,60,255});
                 drawCenteredText("Start Imported Game", startCustomBtn, 16, WHITE);
     #else
-                DrawText("Challenge Files", 60, 415, 18, (Color){230, 210, 100, 255});
-                DrawRectangleRec(exportBtn, (Color){0,110,110,255});
+                DrawText("Challenge Files", 60, 415, 18, Color{230, 210, 100, 255});
+                DrawRectangleRec(exportBtn, Color{0,110,110,255});
                 drawCenteredText("Export .zom", exportBtn, 15, WHITE);
-                DrawRectangleRec(importBtn, (Color){110,90,0,255});
+                DrawRectangleRec(importBtn, Color{110,90,0,255});
                 drawCenteredText("Import .zom", importBtn, 15, WHITE);
-                DrawRectangleRec(startCustomBtn, hasImportedConfig ? (Color){160,60,180,255} : (Color){60,60,60,255});
+                DrawRectangleRec(startCustomBtn, hasImportedConfig ? Color{160,60,180,255} : Color{60,60,60,255});
                 drawCenteredText("Start Imported Game", startCustomBtn, 16, WHITE);
     #endif
-                DrawRectangleRec(creditsBtn, (Color){70,70,110,255});
+                DrawRectangleRec(creditsBtn, Color{70,70,110,255});
                 drawCenteredText("Credits", creditsBtn, 16, WHITE);
 
     #ifndef __EMSCRIPTEN__
-                DrawRectangleRec(quitGameBtn, (Color){140,20,20,255});
+                DrawRectangleRec(quitGameBtn, Color{140,20,20,255});
                 drawCenteredText("Quit Game", quitGameBtn, 16, WHITE);
     #endif
 
                 if (!ioMessage.empty()) {
-                    DrawText(ioMessage.c_str(), 60, 510, 15, (Color){255, 220, 100, 255});
+                    DrawText(ioMessage.c_str(), 60, 510, 15, Color{255, 220, 100, 255});
                 }
 
                 // ── Right column: Custom Difficulty (2 sub-columns, scrollable) ──
-                DrawText("Custom Difficulty", (int)sliderX, 40, 26, (Color){255, 140, 220, 255});
-                DrawLine((int)sliderX - 30, 30, (int)sliderX - 30, 620, (Color){70,70,70,255});
+                DrawText("Custom Difficulty", (int)sliderX, 40, 26, Color{255, 140, 220, 255});
+                DrawLine((int)sliderX - 30, 30, (int)sliderX - 30, 620, Color{70,70,70,255});
 
                 static float customScroll = 0.0f;
                 static float customScrollMaxCache = 0.0f;
@@ -186,13 +186,13 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 auto drawSliderW = [&](const char* label, int* val, int minV, int maxV, float x, float w, float y, Color barColor) {
                     DrawText(TextFormat("%s: %d", label, *val), (int)x, (int)y, 14, RAYWHITE);
                     Rectangle track = { x, y + 20, w, 7 };
-                    DrawRectangleRounded(track, 0.5f, 4, (Color){40,40,40,255});
+                    DrawRectangleRounded(track, 0.5f, 4, Color{40,40,40,255});
                     float pct = (float)(*val - minV) / (float)(maxV - minV);
                     Rectangle fill = { x, y + 20, w * pct, 7 };
                     DrawRectangleRounded(fill, 0.5f, 4, barColor);
                     float knobX = x + w * pct;
                     DrawCircle((int)knobX, (int)(y + 23), 5.5f, RAYWHITE);
-                    if (mouseDown && CheckCollisionPointRec(mouse, (Rectangle){x - 10, y, w + 20, 32})) {
+                    if (mouseDown && CheckCollisionPointRec(mouse, Rectangle{x - 10, y, w + 20, 32})) {
                         float p = (mouse.x - x) / w;
                         p = std::max(0.0f, std::min(1.0f, p));
                         *val = minV + (int)std::round(p * (maxV - minV));
@@ -201,7 +201,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
                 // ── COLUMN A: Map / Human / Weapons / Zombie counts ──
                 float ay = baseY;
-                DrawText("Map Size", (int)sliderX, (int)ay, 17, (Color){130,220,255,255}); ay += 24;
+                DrawText("Map Size", (int)sliderX, (int)ay, 17, Color{130,220,255,255}); ay += 24;
                 static int savedManualMapW = state.active_config.map_width;
                 static int savedManualMapH = state.active_config.map_height;
 
@@ -210,37 +210,37 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     state.active_config.map_width  = (int)state.active_config.custom_grid.size();
                     state.active_config.map_height = state.active_config.custom_grid.empty() ? 0 : (int)state.active_config.custom_grid[0].size();
 
-                    DrawText(TextFormat("Map Width: %d (locked - edit in Map Editor)", state.active_config.map_width), (int)sliderX, (int)ay, 14, (Color){150,150,150,255});
+                    DrawText(TextFormat("Map Width: %d (locked - edit in Map Editor)", state.active_config.map_width), (int)sliderX, (int)ay, 14, Color{150,150,150,255});
                     Rectangle trackW = { sliderX, ay + 20, colAW, 7 };
-                    DrawRectangleRounded(trackW, 0.5f, 4, (Color){30,30,30,255});
+                    DrawRectangleRounded(trackW, 0.5f, 4, Color{30,30,30,255});
                     ay += 42;
 
-                    DrawText(TextFormat("Map Height: %d (locked - edit in Map Editor)", state.active_config.map_height), (int)sliderX, (int)ay, 14, (Color){150,150,150,255});
+                    DrawText(TextFormat("Map Height: %d (locked - edit in Map Editor)", state.active_config.map_height), (int)sliderX, (int)ay, 14, Color{150,150,150,255});
                     Rectangle trackH = { sliderX, ay + 20, colAW, 7 };
-                    DrawRectangleRounded(trackH, 0.5f, 4, (Color){30,30,30,255});
+                    DrawRectangleRounded(trackH, 0.5f, 4, Color{30,30,30,255});
                     ay += 42;
                 } else {
                     state.active_config.map_width  = savedManualMapW;
                     state.active_config.map_height = savedManualMapH;
                     drawSliderW("Map Width", &state.active_config.map_width,
                                 GameConstants::Difficulty::SliderBounds::MAP_WIDTH_MIN,
-                                GameConstants::Difficulty::SliderBounds::MAP_WIDTH_MAX, sliderX, colAW, ay, (Color){80,160,220,255}); ay += 42;
+                                GameConstants::Difficulty::SliderBounds::MAP_WIDTH_MAX, sliderX, colAW, ay, Color{80,160,220,255}); ay += 42;
                     drawSliderW("Map Height", &state.active_config.map_height,
                                 GameConstants::Difficulty::SliderBounds::MAP_HEIGHT_MIN,
-                                GameConstants::Difficulty::SliderBounds::MAP_HEIGHT_MAX, sliderX, colAW, ay, (Color){80,160,220,255}); ay += 42;
+                                GameConstants::Difficulty::SliderBounds::MAP_HEIGHT_MAX, sliderX, colAW, ay, Color{80,160,220,255}); ay += 42;
                     savedManualMapW = state.active_config.map_width;
                     savedManualMapH = state.active_config.map_height;
                 }
-                DrawText("Human Status", (int)sliderX, (int)ay, 17, (Color){130,220,255,255}); ay += 24;
+                DrawText("Human Status", (int)sliderX, (int)ay, 17, Color{130,220,255,255}); ay += 24;
                 drawSliderW("Human HP", &state.active_config.human_hp,
                             GameConstants::Difficulty::SliderBounds::HUMAN_HP_MIN,
-                            GameConstants::Difficulty::SliderBounds::HUMAN_HP_MAX, sliderX, colAW, ay, (Color){220,180,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::HUMAN_HP_MAX, sliderX, colAW, ay, Color{220,180,60,255}); ay += 42;
                 drawSliderW("Initial Stamina", &state.active_config.initial_stamina,
                             GameConstants::Difficulty::SliderBounds::INITIAL_STAMINA_MIN,
-                            GameConstants::Difficulty::SliderBounds::INITIAL_STAMINA_MAX, sliderX, colAW, ay, (Color){220,180,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::INITIAL_STAMINA_MAX, sliderX, colAW, ay, Color{220,180,60,255}); ay += 42;
                 drawSliderW("Turn Limit", &state.active_config.turn_limit,
                             GameConstants::Difficulty::SliderBounds::TURN_LIMIT_MIN,
-                            GameConstants::Difficulty::SliderBounds::TURN_LIMIT_MAX, sliderX, colAW, ay, (Color){220,180,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::TURN_LIMIT_MAX, sliderX, colAW, ay, Color{220,180,60,255}); ay += 42;
 
                 // ── Human Spawn Position ─────────────────────────────────────────
                 // Clamp stored coords to current map bounds whenever the map size changes
@@ -302,25 +302,25 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 }
                 ay += 8; // gap before Weapons
 
-                DrawText("Weapons", (int)sliderX, (int)ay, 17, (Color){130,220,255,255}); ay += 24;
+                DrawText("Weapons", (int)sliderX, (int)ay, 17, Color{130,220,255,255}); ay += 24;
                 drawSliderW("Pistol Ammo", &state.active_config.pistol_ammo,
                             GameConstants::Difficulty::SliderBounds::PISTOL_AMMO_MIN,
-                            GameConstants::Difficulty::SliderBounds::PISTOL_AMMO_MAX, sliderX, colAW, ay, (Color){200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::PISTOL_AMMO_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
                 drawSliderW("Shotgun Ammo", &state.active_config.shotgun_ammo,
                             GameConstants::Difficulty::SliderBounds::SHOTGUN_AMMO_MIN,
-                            GameConstants::Difficulty::SliderBounds::SHOTGUN_AMMO_MAX, sliderX, colAW, ay, (Color){200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::SHOTGUN_AMMO_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
                 drawSliderW("Warp Ammo", &state.active_config.warp_charges,
                             GameConstants::Difficulty::SliderBounds::WARP_CHARGES_MIN,
-                            GameConstants::Difficulty::SliderBounds::WARP_CHARGES_MAX, sliderX, colAW, ay, (Color){200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::WARP_CHARGES_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
                 drawSliderW("Grenades", &state.active_config.grenades,
                             GameConstants::Difficulty::SliderBounds::GRENADES_MIN,
-                            GameConstants::Difficulty::SliderBounds::GRENADES_MAX, sliderX, colAW, ay, (Color){200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::GRENADES_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
                 drawSliderW("Molotovs", &state.active_config.molotovs,
                             GameConstants::Difficulty::SliderBounds::MOLOTOVS_MIN,
-                            GameConstants::Difficulty::SliderBounds::MOLOTOVS_MAX, sliderX, colAW, ay, (Color){200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::MOLOTOVS_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
                 drawSliderW("Mines", &state.active_config.mines,
                             GameConstants::Difficulty::SliderBounds::MINES_MIN,
-                            GameConstants::Difficulty::SliderBounds::MINES_MAX, sliderX, colAW, ay, (Color){200,120,60,255}); ay += 50;
+                            GameConstants::Difficulty::SliderBounds::MINES_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 50;
 
                 int available = state.calculate_available_spawn_cells();
                 int totalZoms = state.active_config.count_normal + state.active_config.count_fast +
@@ -342,16 +342,16 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
                     float barH = 14.0f;
                     Rectangle bar = { x, y, w, barH };
-                    DrawRectangleRec(bar, (Color){25,25,28,255});
+                    DrawRectangleRec(bar, Color{25,25,28,255});
 
                     // Compute cumulative breakpoints p[0..n] where p[0]=0, p[n]=100
                     std::vector<int> p(n + 1);
                     p[0] = 0;
                     for (int i = 0; i < n; ++i) p[i+1] = p[i] + *values[i];
 
-                    bool hovered = CheckCollisionPointRec(mouse, (Rectangle){x, y - 6, w, barH + 12});
+                    bool hovered = CheckCollisionPointRec(mouse, Rectangle{x, y - 6, w, barH + 12});
                     bool mouseDownHere = IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
-                                          CheckCollisionPointRec(mouse, (Rectangle){x, y - 6, w, barH + 12});
+                                          CheckCollisionPointRec(mouse, Rectangle{x, y - 6, w, barH + 12});
 
                     if (mouseDownHere && (activeBarId != barId || activeKnob == -1) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                         float clickPct = (mouse.x - x) / w * 100.0f;
@@ -382,22 +382,22 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         float ex = x + w * (p[i+1] / 100.0f);
                         DrawRectangle((int)sx, (int)y, (int)std::max(1.0f, ex - sx), (int)barH, colors[i]);
                     }
-                    DrawRectangleLinesEx(bar, 1, (Color){20,20,20,200});
+                    DrawRectangleLinesEx(bar, 1, Color{20,20,20,200});
 
                     // Draw internal knobs
                     for (int i = 1; i < n; ++i) {
                         float kx = x + w * (p[i] / 100.0f);
                         bool isActive = (activeBarId == barId && activeKnob == i);
-                        Color kc = isActive ? (Color){255,215,25,255} : WHITE;
+                        Color kc = isActive ? Color{255,215,25,255} : WHITE;
                         DrawRectangle((int)kx - 3, (int)y - 3, 6, (int)barH + 6, kc);
                     }
                 };
 
                 bool terrainRatioLocked = state.active_config.custom_map_mode;
                 DrawText("Terrain Ratios (sum = 100%)", (int)colBX, (int)by,
-                         16, terrainRatioLocked ? (Color){110,110,60,255} : (Color){230,210,100,255});
+                         16, terrainRatioLocked ? Color{110,110,60,255} : Color{230,210,100,255});
                 if (terrainRatioLocked) {
-                    DrawText("(locked - using Custom Map)", (int)colBX + 260, (int)by + 2, 13, (Color){200,200,80,255});
+                    DrawText("(locked - using Custom Map)", (int)colBX + 260, (int)by + 2, 13, Color{200,200,80,255});
                 }
                 by += 26;
                 {
@@ -418,21 +418,21 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         float barW = colBW;
                         float barH = 14.0f;
                         Rectangle disBar = { colBX, by, barW, barH };
-                        DrawRectangleRec(disBar, (Color){25,25,28,255});
+                        DrawRectangleRec(disBar, Color{25,25,28,255});
                         float pAcc = 0.0f;
                         for (int i = 0; i < 5; ++i) {
                             float segW = barW * (*tv[i] / 100.0f);
                             DrawRectangle((int)(colBX + pAcc), (int)by, (int)segW, (int)barH, tc[i]);
                             pAcc += segW;
                         }
-                        DrawRectangleLinesEx(disBar, 1, (Color){20,20,20,200});
+                        DrawRectangleLinesEx(disBar, 1, Color{20,20,20,200});
                     } else {
                         drawMultiSlider(tv, tc, tl, 5, colBX, colBW, by, 1001);
                     }
                     by += 34;
                     // Legend, 3-per-row
                     float legW = colBW / 3.0f;
-                    Color legTextCol = terrainRatioLocked ? (Color){110,110,110,255} : RAYWHITE;
+                    Color legTextCol = terrainRatioLocked ? Color{110,110,110,255} : RAYWHITE;
                     for (int i = 0; i < 5; ++i) {
                         float lx = colBX + (i % 3) * legW;
                         float ly = by + (i / 3) * 22.0f;
@@ -450,7 +450,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 by += 32;
 
                 DrawText("Weather Probabilities (sum = 100%)", (int)colBX, (int)by,
-                         16, state.active_config.enable_environment ? (Color){230,210,100,255} : (Color){90,85,60,255});
+                         16, state.active_config.enable_environment ? Color{230,210,100,255} : Color{90,85,60,255});
                 by += 26;
                 {
                     int* wv[7] = { &state.active_config.env_prob_clear, &state.active_config.env_prob_wind,
@@ -462,7 +462,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     Color wc[7];
                     bool envOn = state.active_config.enable_environment;
                     for (int i = 0; i < 7; ++i) {
-                        wc[i] = envOn ? wcFull[i] : (Color){ (unsigned char)(wcFull[i].r/3), (unsigned char)(wcFull[i].g/3), (unsigned char)(wcFull[i].b/3), 255 };
+                        wc[i] = envOn ? wcFull[i] : Color{ (unsigned char)(wcFull[i].r/3), (unsigned char)(wcFull[i].g/3), (unsigned char)(wcFull[i].b/3), 255 };
                     }
                     const char* wl[7] = { "Clear", "Wind", "Rain", "Dark Clouds", "Lightning", "Heatwave", "Blizzard" };
                     if (envOn) {
@@ -470,18 +470,18 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     } else {
                         // Draw a disabled, non-interactive bar
                         Rectangle disBar = { colBX, by, colBW, 14.0f };
-                        DrawRectangleRec(disBar, (Color){25,25,28,255});
+                        DrawRectangleRec(disBar, Color{25,25,28,255});
                         float pAcc = 0.0f;
                         for (int i = 0; i < 7; ++i) {
                             float segW = colBW * (*wv[i] / 100.0f);
                             DrawRectangle((int)(colBX + pAcc), (int)by, (int)segW, 14, wc[i]);
                             pAcc += segW;
                         }
-                        DrawRectangleLinesEx(disBar, 1, (Color){20,20,20,200});
+                        DrawRectangleLinesEx(disBar, 1, Color{20,20,20,200});
                     }
                     by += 34;
                     float legW = colBW / 3.0f;
-                    Color legTextCol = envOn ? RAYWHITE : (Color){110,110,110,255};
+                    Color legTextCol = envOn ? RAYWHITE : Color{110,110,110,255};
                     for (int i = 0; i < 7; ++i) {
                         float lx = colBX + (i % 3) * legW;
                         float ly = by + (i / 3) * 22.0f;
@@ -494,47 +494,47 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 // ── Zombie Counts (moved here, below Weather) ──
                 bool zombieCountsLocked = state.active_config.custom_map_mode && !state.active_config.custom_zombie_spawns.empty();
 
-                DrawText("Zombie Counts", (int)colBX, (int)by, 17, (Color){255,100,100,255});
+                DrawText("Zombie Counts", (int)colBX, (int)by, 17, Color{255,100,100,255});
                 if (zombieCountsLocked) {
-                    DrawText("(locked - set via Map Editor)", (int)colBX + 160, (int)by + 2, 13, (Color){200,200,80,255});
+                    DrawText("(locked - set via Map Editor)", (int)colBX + 160, (int)by + 2, 13, Color{200,200,80,255});
                 }
                 by += 24;
 
                 if (zombieCountsLocked) {
                     auto drawLockedSliderW = [&](const char* label, int val, int minV, int maxV, float x, float w, float y, Color barColor) {
-                        DrawText(TextFormat("%s: %d", label, val), (int)x, (int)y, 14, (Color){150,150,150,255});
+                        DrawText(TextFormat("%s: %d", label, val), (int)x, (int)y, 14, Color{150,150,150,255});
                         Rectangle track = { x, y + 20, w, 7 };
-                        DrawRectangleRounded(track, 0.5f, 4, (Color){30,30,30,255});
+                        DrawRectangleRounded(track, 0.5f, 4, Color{30,30,30,255});
                         float pct = (maxV > minV) ? (float)(val - minV) / (float)(maxV - minV) : 0.0f;
                         Rectangle fill = { x, y + 20, w * pct, 7 };
                         Color dim = { (unsigned char)(barColor.r/2), (unsigned char)(barColor.g/2), (unsigned char)(barColor.b/2), 255 };
                         DrawRectangleRounded(fill, 0.5f, 4, dim);
                     };
                     drawLockedSliderW("Clever Zombies", state.active_config.count_normal, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_CLEVER_MAX, colBX, colBW, by, (Color){45,175,90,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_CLEVER_MAX, colBX, colBW, by, Color{45,175,90,255}); by += 42;
                     drawLockedSliderW("Fast Sprinters", state.active_config.count_fast, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_FAST_MAX, colBX, colBW, by, (Color){55,168,255,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_FAST_MAX, colBX, colBW, by, Color{55,168,255,255}); by += 42;
                     drawLockedSliderW("Volatile Exploders", state.active_config.count_exploding, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_EXPLODING_MAX, colBX, colBW, by, (Color){230,140,20,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_EXPLODING_MAX, colBX, colBW, by, Color{230,140,20,255}); by += 42;
                     drawLockedSliderW("Vampiric Draculas", state.active_config.count_vampire, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_VAMPIRE_MAX, colBX, colBW, by, (Color){170,50,170,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_VAMPIRE_MAX, colBX, colBW, by, Color{170,50,170,255}); by += 42;
                     drawLockedSliderW("Sick Carriers", state.active_config.count_sick, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_SICK_MAX, colBX, colBW, by, (Color){210,190,65,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_SICK_MAX, colBX, colBW, by, Color{210,190,65,255}); by += 42;
                     drawLockedSliderW("Corruptors", state.active_config.count_corruptor, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_CORRUPTOR_MAX, colBX, colBW, by, (Color){0,210,190,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_CORRUPTOR_MAX, colBX, colBW, by, Color{0,210,190,255}); by += 42;
                 } else {
                     drawSliderW("Clever Zombies", &state.active_config.count_normal, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_CLEVER_MAX, colBX, colBW, by, (Color){45,175,90,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_CLEVER_MAX, colBX, colBW, by, Color{45,175,90,255}); by += 42;
                     drawSliderW("Fast Sprinters", &state.active_config.count_fast, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_FAST_MAX, colBX, colBW, by, (Color){55,168,255,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_FAST_MAX, colBX, colBW, by, Color{55,168,255,255}); by += 42;
                     drawSliderW("Volatile Exploders", &state.active_config.count_exploding, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_EXPLODING_MAX, colBX, colBW, by, (Color){230,140,20,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_EXPLODING_MAX, colBX, colBW, by, Color{230,140,20,255}); by += 42;
                     drawSliderW("Vampiric Draculas", &state.active_config.count_vampire, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_VAMPIRE_MAX, colBX, colBW, by, (Color){170,50,170,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_VAMPIRE_MAX, colBX, colBW, by, Color{170,50,170,255}); by += 42;
                     drawSliderW("Sick Carriers", &state.active_config.count_sick, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_SICK_MAX, colBX, colBW, by, (Color){210,190,65,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_SICK_MAX, colBX, colBW, by, Color{210,190,65,255}); by += 42;
                     drawSliderW("Corruptors", &state.active_config.count_corruptor, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_CORRUPTOR_MAX, colBX, colBW, by, (Color){0,210,190,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_CORRUPTOR_MAX, colBX, colBW, by, Color{0,210,190,255}); by += 42;
                 }
 
                 available = state.calculate_available_spawn_cells();
@@ -543,7 +543,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                             state.active_config.count_sick + state.active_config.count_corruptor;
                 overflow = !state.is_zombie_count_valid();
                 DrawText(TextFormat("Spawn tiles: %d | Zombies: %d", available, totalZoms),
-                         (int)colBX, (int)by, 13, overflow ? (Color){255,80,80,255} : (Color){160,160,160,255});
+                         (int)colBX, (int)by, 13, overflow ? Color{255,80,80,255} : Color{160,160,160,255});
                 by += 30;
 
                 // ── Spawn Shield checkbox (column A, below zombie counts) ──
@@ -647,7 +647,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 }
                 if (state.active_config.custom_map_mode) {
                     Rectangle editorBtn = { sliderX + 230, fixedY - 3, 200, 28 };
-                    DrawRectangleRec(editorBtn, (Color){140,90,20,255});
+                    DrawRectangleRec(editorBtn, Color{140,90,20,255});
                     drawCenteredText("Open Map Editor", editorBtn, 14, WHITE);
                     if (mouseClicked && CheckCollisionPointRec(mouse, editorBtn)) {
                         state.current_scene = GameScene::MapEditor;
@@ -655,7 +655,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 }
 
                 Rectangle launchBtn = { sliderX, fixedY + 33, sliderW, 26 };
-                DrawRectangleRec(launchBtn, overflow ? (Color){80,80,80,255} : (Color){15,110,15,255});
+                DrawRectangleRec(launchBtn, overflow ? Color{80,80,80,255} : Color{15,110,15,255});
                 drawCenteredText(overflow ? "TOO MANY ZOMBIES" : "LAUNCH CUSTOM GAME", launchBtn, 16, WHITE);
                 if (!overflow && mouseClicked && CheckCollisionPointRec(mouse, launchBtn)) {
                     state.init_game();
@@ -668,25 +668,25 @@ void RaylibApp::mainMenu(float dtSeconds) {
     #ifndef __EMSCRIPTEN__
                 auto drawFileBrowser = [&](FileBrowser& fb, const char* title) {
                     if (!fb.is_open) return;
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), (Color){0, 0, 0, 150});
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle box = { GetScreenWidth()/2.0f - 280, GetScreenHeight()/2.0f - 220, 560, 440 };
-                    DrawRectangleRec(box, (Color){35, 36, 40, 255});
-                    DrawRectangleLinesEx(box, 2, (Color){100, 100, 100, 255});
-                    DrawText(title, (int)box.x + 15, (int)box.y + 12, 18, (Color){230,210,100,255});
+                    DrawRectangleRec(box, Color{35, 36, 40, 255});
+                    DrawRectangleLinesEx(box, 2, Color{100, 100, 100, 255});
+                    DrawText(title, (int)box.x + 15, (int)box.y + 12, 18, Color{230,210,100,255});
 
                     Rectangle upBtn = { box.x + 15, box.y + 40, 50, 26 };
-                    DrawRectangleRec(upBtn, (Color){70,70,70,255});
+                    DrawRectangleRec(upBtn, Color{70,70,70,255});
                     drawCenteredText("Up", upBtn, 14, WHITE);
-                    DrawText(fb.current_dir.c_str(), (int)(box.x + 75), (int)box.y + 46, 13, (Color){130,210,255,255});
+                    DrawText(fb.current_dir.c_str(), (int)(box.x + 75), (int)box.y + 46, 13, Color{130,210,255,255});
 
                     if (!fb.error_msg.empty()) {
-                        DrawText(fb.error_msg.c_str(), (int)box.x + 15, (int)box.y + 70, 13, (Color){255,90,90,255});
+                        DrawText(fb.error_msg.c_str(), (int)box.x + 15, (int)box.y + 70, 13, Color{255,90,90,255});
                     }
 
                     float listY = box.y + 92;
                     float listH = (fb.mode == FileBrowser::Mode::Save) ? 240.0f : 280.0f;
                     Rectangle listBox = { box.x + 15, listY, box.width - 30, listH };
-                    DrawRectangleRec(listBox, (Color){18,18,20,255});
+                    DrawRectangleRec(listBox, Color{18,18,20,255});
 
                     static float browserScroll = 0.0f;
                     if (CheckCollisionPointRec(mouse, listBox)) browserScroll -= GetMouseWheelMove() * 20.0f;
@@ -701,9 +701,9 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         if (ry < listBox.y - rowH || ry > listBox.y + listBox.height) continue;
                         Rectangle rowRect = { listBox.x, ry, listBox.width, rowH };
                         bool hovered = CheckCollisionPointRec(mouse, rowRect);
-                        if (hovered) DrawRectangleRec(rowRect, (Color){50,50,55,255});
+                        if (hovered) DrawRectangleRec(rowRect, Color{50,50,55,255});
                         std::string label = (fb.entries[i].is_dir ? "[DIR] " : "       ") + fb.entries[i].name;
-                        Color col = fb.entries[i].is_dir ? (Color){255,210,90,255} : RAYWHITE;
+                        Color col = fb.entries[i].is_dir ? Color{255,210,90,255} : RAYWHITE;
                         DrawText(label.c_str(), (int)listBox.x + 5, (int)ry + 3, 14, col);
                         if (mouseClicked && hovered) {
                             if (fb.entries[i].is_dir) {
@@ -724,8 +724,8 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     if (fb.mode == FileBrowser::Mode::Save) {
                         DrawText("File name:", (int)box.x + 15, (int)belowListY, 14, RAYWHITE);
                         Rectangle nameBox = { box.x + 110, belowListY - 4, box.width - 125, 26 };
-                        DrawRectangleRec(nameBox, (Color){20,20,22,255});
-                        DrawRectangleLinesEx(nameBox, 1, (Color){90,90,90,255});
+                        DrawRectangleRec(nameBox, Color{20,20,22,255});
+                        DrawRectangleLinesEx(nameBox, 1, Color{90,90,90,255});
                         DrawText(fb.filename_buf, (int)nameBox.x + 5, (int)nameBox.y + 5, 14, RAYWHITE);
                         int ch = GetCharPressed();
                         while (ch > 0) {
@@ -742,15 +742,15 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         }
                     } else if (!fb.selected_path.empty()) {
                         DrawText(("Selected: " + fs::path(fb.selected_path).filename().string()).c_str(),
-                                 (int)box.x + 15, (int)belowListY, 14, (Color){100,255,140,255});
+                                 (int)box.x + 15, (int)belowListY, 14, Color{100,255,140,255});
                     }
 
                     Rectangle confirmBtn = { box.x + box.width - 260, box.y + box.height - 45, 120, 34 };
                     Rectangle cancelBtn  = { box.x + box.width - 130, box.y + box.height - 45, 120, 34 };
                     bool isSave = (fb.mode == FileBrowser::Mode::Save);
-                    DrawRectangleRec(confirmBtn, isSave ? (Color){20,120,20,255} : (Color){20,90,150,255});
+                    DrawRectangleRec(confirmBtn, isSave ? Color{20,120,20,255} : Color{20,90,150,255});
                     drawCenteredText(isSave ? "Save" : "Open", confirmBtn, 15, WHITE);
-                    DrawRectangleRec(cancelBtn, (Color){70,70,70,255});
+                    DrawRectangleRec(cancelBtn, Color{70,70,70,255});
                     drawCenteredText("Cancel", cancelBtn, 15, WHITE);
 
                     if (mouseClicked && CheckCollisionPointRec(mouse, upBtn)) {
@@ -795,17 +795,17 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 drawFileBrowser(loadBrowser, "Load Challenge File (.zom)");
 
                 if (showConfirmExitGame) {
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), (Color){0, 0, 0, 150});
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 240, GetScreenHeight()/2.0f - 90, 480, 180 };
-                    DrawRectangleRec(popup, (Color){35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, (Color){100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
+                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
                     DrawText("Are you sure you want to quit the game?", (int)popup.x + 20, (int)popup.y + 30, 16, RAYWHITE);
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 110, 180, 40 };
                     Rectangle noBtn  = { popup.x + 260, popup.y + 110, 180, 40 };
-                    DrawRectangleRec(yesBtn, (Color){160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
                     drawCenteredText("Yes, Quit Game", yesBtn, 16, WHITE);
-                    DrawRectangleRec(noBtn, (Color){60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
                     drawCenteredText("Cancel", noBtn, 16, WHITE);
 
     #ifndef __EMSCRIPTEN__
@@ -822,7 +822,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
     #endif // !__EMSCRIPTEN__
                 if (showImportWarnPopup) {
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), (Color){0, 0, 0, 160});
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 160});
 
                     const float PW = 660.0f, PH = 480.0f;
                     Rectangle popup = {
@@ -830,12 +830,12 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         GetScreenHeight() / 2.0f - PH / 2.0f,
                         PW, PH
                     };
-                    DrawRectangleRec(popup, (Color){28, 29, 32, 255});
-                    DrawRectangleLinesEx(popup, 2, (Color){200, 160, 40, 255});
+                    DrawRectangleRec(popup, Color{28, 29, 32, 255});
+                    DrawRectangleLinesEx(popup, 2, Color{200, 160, 40, 255});
 
                     // ── Title ────────────────────────────────────────────────────
                     DrawText("Import Compatibility Check",
-                             (int)(popup.x + 20), (int)(popup.y + 14), 19, (Color){255, 210, 80, 255});
+                             (int)(popup.x + 20), (int)(popup.y + 14), 19, Color{255, 210, 80, 255});
 
                     // File version line
                     std::string verLine;
@@ -845,7 +845,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     else
                         verLine = "File version: not found";
                     Color verColor = pendingImportAnalysis.version_match
-                        ? (Color){130, 220, 130, 255} : (Color){255, 130, 80, 255};
+                        ? Color{130, 220, 130, 255} : Color{255, 130, 80, 255};
                     DrawText(verLine.c_str(), (int)(popup.x + 20), (int)(popup.y + 42), 14, verColor);
 
                     // ── Scrollable content area ──────────────────────────────────
@@ -858,7 +858,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         PW - 24 - SCROLL_W - 4,
                         PH - 66 - BTN_AREA
                     };
-                    DrawRectangleRec(contentBox, (Color){15, 15, 18, 200});
+                    DrawRectangleRec(contentBox, Color{15, 15, 18, 200});
 
                     // ── Build content lines with word-wrap ───────────────────────
                     struct WarnLine { std::string text; Color color; bool isBlank; };
@@ -930,30 +930,30 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
                     if (!pendingImportAnalysis.missing_fields.empty())
                         pushSection("Expected fields NOT found in file (defaults will be used):",
-                                    (Color){255, 190, 60, 255},
+                                    Color{255, 190, 60, 255},
                                     pendingImportAnalysis.missing_fields,
-                                    (Color){255, 220, 140, 255}, "  - ");
+                                    Color{255, 220, 140, 255}, "  - ");
 
                     if (!pendingImportAnalysis.unknown_fields.empty())
                         pushSection("Unknown fields in file (will be ignored):",
-                                    (Color){160, 160, 255, 255},
+                                    Color{160, 160, 255, 255},
                                     pendingImportAnalysis.unknown_fields,
-                                    (Color){190, 190, 220, 255}, "  - ");
+                                    Color{190, 190, 220, 255}, "  - ");
 
                     if (!pendingImportAnalysis.sanity_warnings.empty())
                         pushSection("Value sanity errors (defaults will be used):",
-                                    (Color){255, 100, 100, 255},
+                                    Color{255, 100, 100, 255},
                                     pendingImportAnalysis.sanity_warnings,
-                                    (Color){255, 160, 160, 255}, "  ! ");
+                                    Color{255, 160, 160, 255}, "  ! ");
 
                     if (pendingImportAnalysis.missing_fields.empty() &&
                         pendingImportAnalysis.unknown_fields.empty() &&
                         pendingImportAnalysis.sanity_warnings.empty()) {
-                        pushWrapped("No compatibility issues found.", (Color){130, 220, 130, 255});
+                        pushWrapped("No compatibility issues found.", Color{130, 220, 130, 255});
                         lines.push_back({"", RAYWHITE, true});
                     }
 
-                    pushWrapped("Missing fields and invalid ratios will use default values.", (Color){200, 200, 200, 255});
+                    pushWrapped("Missing fields and invalid ratios will use default values.", Color{200, 200, 200, 255});
                     pushWrapped("Proceed with import?", RAYWHITE);
 
                     // ── Scroll & render ──────────────────────────────────────────
@@ -981,17 +981,17 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         float barH   = std::max(16.0f, contentBox.height * (contentBox.height / contentH));
                         float barY   = contentBox.y + (importWarnScroll / maxScroll) * (contentBox.height - barH);
                         DrawRectangle((int)trackX, (int)contentBox.y, (int)SCROLL_W, (int)contentBox.height,
-                                      (Color){30, 30, 30, 200});
+                                      Color{30, 30, 30, 200});
                         DrawRectangle((int)trackX, (int)barY, (int)SCROLL_W, (int)barH,
-                                      (Color){140, 140, 140, 220});
+                                      Color{140, 140, 140, 220});
                     }
 
                     // ── Buttons ──────────────────────────────────────────────────
                     Rectangle yesBtn = { popup.x + 50,            popup.y + PH - 50, 220, 36 };
                     Rectangle noBtn  = { popup.x + PW - 50 - 220, popup.y + PH - 50, 220, 36 };
-                    DrawRectangleRec(yesBtn, (Color){140, 90, 15, 255});
+                    DrawRectangleRec(yesBtn, Color{140, 90, 15, 255});
                     drawCenteredText("Yes, Import Anyway", yesBtn, 15, WHITE);
-                    DrawRectangleRec(noBtn, (Color){60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
                     drawCenteredText("Cancel", noBtn, 15, WHITE);
 
                     if (importWarnJustOpened) {
@@ -1019,18 +1019,18 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 }
 
                 if (showCredits) {
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), (Color){0, 0, 0, 150});
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle cpopup = { GetScreenWidth()/2.0f - 260, GetScreenHeight()/2.0f - 140, 520, 280 };
-                    DrawRectangleRec(cpopup, (Color){35, 36, 40, 255});
-                    DrawRectangleLinesEx(cpopup, 2, (Color){100, 100, 100, 255});
-                    DrawText("CREDITS", (int)cpopup.x + 20, (int)cpopup.y + 15, 22, (Color){230,210,100,255});
+                    DrawRectangleRec(cpopup, Color{35, 36, 40, 255});
+                    DrawRectangleLinesEx(cpopup, 2, Color{100, 100, 100, 255});
+                    DrawText("CREDITS", (int)cpopup.x + 20, (int)cpopup.y + 15, 22, Color{230,210,100,255});
 
-                    DrawText("Created by: Phan Anh Luan", (int)cpopup.x + 20, (int)cpopup.y + 60, 18, (Color){255,220,90,255});
-                    DrawText("Music: Kevin MacLeod (incompetech.com) - CC BY 4.0", (int)cpopup.x + 20, (int)cpopup.y + 90, 15, (Color){180,180,180,255});
-                    DrawText(TextFormat("Version: %s", GameConstants::GAME_VERSION), (int)cpopup.x + 20, (int)cpopup.y + 115, 15, (Color){150,150,150,255});
+                    DrawText("Created by: Phan Anh Luan", (int)cpopup.x + 20, (int)cpopup.y + 60, 18, Color{255,220,90,255});
+                    DrawText("Music: Kevin MacLeod (incompetech.com) - CC BY 4.0", (int)cpopup.x + 20, (int)cpopup.y + 90, 15, Color{180,180,180,255});
+                    DrawText(TextFormat("Version: %s", GameConstants::GAME_VERSION), (int)cpopup.x + 20, (int)cpopup.y + 115, 15, Color{150,150,150,255});
 
                     Rectangle closeBtn = { cpopup.x + cpopup.width/2 - 80, cpopup.y + cpopup.height - 55, 160, 38 };
-                    DrawRectangleRec(closeBtn, (Color){140, 30, 30, 255});
+                    DrawRectangleRec(closeBtn, Color{140, 30, 30, 255});
                     drawCenteredText("Close", closeBtn, 16, WHITE);
                     if (mouseClicked && CheckCollisionPointRec(mouse, closeBtn)) {
                         showCredits = false;
