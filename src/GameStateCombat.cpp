@@ -226,8 +226,7 @@ void GameState::execute_explosion_internal(int cx, int cy, bool is_zombie_explod
     }
 
     if (human_extra_damage > 0) {
-        human.hp = std::max(0, human.hp - human_extra_damage);
-        sfx("human_pain");
+        { const int oldHp=human.hp; human.hp = std::max(0, human.hp - human_extra_damage); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
         floating_texts.push_back({human.pos, -human_extra_damage, 1.0f, 1.0f});
         add_log("-> Human total explosion damage: -" + std::to_string(human_extra_damage) + " HP.", ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
     }
@@ -236,7 +235,7 @@ void GameState::execute_explosion_internal(int cx, int cy, bool is_zombie_explod
 
     for (size_t i = 0; i < zombies.size(); ++i) {
         if (zombie_extra_damage[i] > 0 && zombies[i]->hp > 0) {
-            zombies[i]->hp -= zombie_extra_damage[i];
+            { const int oldHp=zombies[i]->hp; zombies[i]->hp -= zombie_extra_damage[i]; if(oldHp>0 && zombies[i]->hp<oldHp) sfx(zombies[i]->hp<=0?"zombie_death":"zombie_hurt"); }
             floating_texts.push_back({zombies[i]->pos, -zombie_extra_damage[i], 1.0f, 1.0f});
             add_log("-> Zombie #" + std::to_string(i+1) + " total explosion damage: -" + std::to_string(zombie_extra_damage[i]) + " HP.", ImVec4(1.0f, 0.5f, 0.1f, 1.0f));
             
@@ -314,4 +313,50 @@ void GameState::execute_explosion_internal(int cx, int cy, bool is_zombie_explod
     for (auto pos : chain_reactions) {
         queue_explosion(pos.x, pos.y, true);
     }
+}
+
+bool GameState::call_airstrike() {
+    using namespace GameConstants::Weapons;
+    if (!can_human_act() || human.stamina<AIRSTRIKE_COST || airstrike_boundary>=0 || current_turn-airstrike_turn<AIRSTRIKE_COOLDOWN) return false;
+    human.stamina-=AIRSTRIKE_COST;
+    airstrike_turn=current_turn; airstrike_boundary=std::uniform_int_distribution<int>(0,3)(rng); ++airstrike_calls;
+    add_log("[RADIO] Signal received. Support is on its way.",ImVec4(.6f,.9f,1,1));
+    return true;
+}
+bool GameState::resolve_airstrike(int boundary) {
+    using namespace GameConstants::Weapons;
+    if (airstrike_boundary!=boundary || current_turn!=airstrike_turn+(boundary==3?1:0)) return false;
+    airstrike_boundary=-1;
+    Position target{0,0};
+    if (dark_cloud_active) {
+        target={std::uniform_int_distribution<int>(0,width-1)(rng),std::uniform_int_distribution<int>(0,height-1)(rng)};
+    } else {
+        std::vector<Position> actors, ties;
+        if(human.hp>0) actors.push_back(human.pos);
+        for(auto& z:zombies) if(z->hp>0) actors.push_back(z->pos);
+        int best=-1, imbalance=0;
+        for(int x=0;x<width;++x) for(int y=0;y<height;++y) {
+            int n=0,sx=0,sy=0;
+            for(auto p:actors) if(std::abs(p.x-x)<=2 && std::abs(p.y-y)<=2) {++n;sx+=p.x-x;sy+=p.y-y;}
+            int d=sx*sx+sy*sy;
+            if(n>best || (n==best && d<imbalance)) {best=n;imbalance=d;ties.clear();}
+            if(n==best && d==imbalance) ties.push_back({x,y});
+        }
+        target=ties[std::uniform_int_distribution<size_t>(0,ties.size()-1)(rng)];
+    }
+    airstrike_aim=target;
+    if(ambient_weather==FXType::Wind) {
+        target.x=std::clamp(target.x+AIRSTRIKE_DRIFT*ambient_wind_dx,0,width-1);
+        target.y=std::clamp(target.y+AIRSTRIKE_DRIFT*ambient_wind_dy,0,height-1);
+    }
+    add_log("[RADIO] Air support has arrived!",ImVec4(.6f,.9f,1,1));
+    airstrike_impact=target;
+    airstrike_impact_pending=true;
+    airstrike_flyover_remaining=GameConstants::Presentation::AIRSTRIKE_FLYOVER_SECONDS;
+    sfx("airstrike_flyover");
+    return true;
+}
+int GameState::achievement_score() const {
+    int kills=0;for(auto& z:zombies) if(z->hp<=0) ++kills;
+    return std::max(0,kills*100+(game_won?500+std::max(0,turn_limit-current_turn)*10:0)+std::max(0,human.hp)*20-airstrike_calls*GameConstants::Weapons::AIRSTRIKE_SCORE_PENALTY);
 }

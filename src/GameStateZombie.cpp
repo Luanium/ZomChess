@@ -87,10 +87,11 @@ void GameState::zombie_single_step(size_t idx) {
     };
     const bool canAttackHere = grid[old_pos.x][old_pos.y]!=Terrain::Water ||
                                zom->type==ZombieType::Fast;
-    scent_field.refresh(grid,width,height,human.pos);
+    scent_field.refresh(grid,width,height,human.pos,baits);
     zom->pos=ai::followScent(zom->scent,old_pos,human.pos,grid,width,height,
                            active_zombie_substep==0,canAttackHere,occupied,rng,&scent_field);
     {
+        std::erase(baits,zom->pos);
         if (mine_grid[zom->pos.x][zom->pos.y] && !mine_deactivated[zom->pos.x][zom->pos.y]) { 
             mine_grid[zom->pos.x][zom->pos.y] = false; 
             add_log("[RADIO] Zombie #" + std::to_string(idx + 1) + " stepped on a mine. Stand by for detonation!", ImVec4(1.0f, 0.38f, 0.22f, 1.0f));
@@ -103,6 +104,7 @@ void GameState::zombie_single_step(size_t idx) {
             if (move_dx != 0 || move_dy != 0) {
                 bool stun = false;
                 try_ice_slide(false, idx, move_dx, move_dy, stun);
+                std::erase(baits,zom->pos);
                 if (stun) {
                     // Force the end of zombie's turn
                     active_zombie_idx++;
@@ -120,7 +122,7 @@ void GameState::zombie_single_step(size_t idx) {
     check_fire_interactions();
 }
 
-void GameState::start_zombie_phase() { 
+void GameState::start_zombie_phase() {
     if (game_over || game_won) return;
 
     // Human's turn ends — dismiss any pending multikill banner immediately
@@ -135,8 +137,7 @@ void GameState::start_zombie_phase() {
     // Burning persists until extinguished by Water tile or heavy rain.
     // At end of human turn, if still burning, take 1 HP damage (burning is NOT cleared).
     if (human.is_burning) {
-        human.hp = std::max(0, human.hp - GameConstants::TerrainPenalties::BURN_DAMAGE);
-        sfx("human_pain");
+        { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::TerrainPenalties::BURN_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
         floating_texts.push_back({human.pos, -GameConstants::TerrainPenalties::BURN_DAMAGE, 1.0f, 1.0f});
         add_log("[FIRE] Human suffered 1 Burn Damage!", ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
     }
@@ -156,10 +157,14 @@ void GameState::start_zombie_phase() {
     // Fire spreads once at the START of zombie phase (after human turn ends)
     propagate_gradual_forest_fire();
 
+
+    resolve_airstrike(0); resolve_airstrike(3);
     phase = TurnPhase::ZombieAnimating; 
     active_zombie_idx = 0; 
     active_zombie_substep = 0; 
     zombie_action_timer = 0.0f;
+    reflex_eligible.clear();
+    for (const auto& z : zombies) reflex_eligible.push_back(std::max(std::abs(z->pos.x-human.pos.x),std::abs(z->pos.y-human.pos.y))>1);
     zombie_phase_count = zombies.size(); // only zombies alive NOW act this phase
 }
 
@@ -204,6 +209,8 @@ void GameState::update_zombie_logic(float dt) {
             }
         }
         
+        if(resolve_airstrike(1)) {active_zombie_substep=1;return;}
+        if(!active_config.enable_environment && resolve_airstrike(2)) {active_zombie_substep=1;return;}
         active_zombie_substep = 0; // Reset substep
         check_victory_conditions();
         if (!game_over && !game_won) {
@@ -221,7 +228,7 @@ void GameState::update_zombie_logic(float dt) {
         zom->is_paralyzed = false;
         // Apply burn damage only if no extra turn is pending
         if (!zom->extra_turn && zom->is_burning) {
-            zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE;
+            { const int oldHp=zom->hp; zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE; if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
             floating_texts.push_back({zom->pos, -GameConstants::TerrainPenalties::BURN_DAMAGE, 1.0f, 1.0f});
             add_log("[FIRE] " + zom->name + " suffered 1 Burn Damage!", ImVec4(1.0f, 0.5f, 0.0f, 1.0f));
             if (zom->hp <= 0 && zom->type == ZombieType::Exploding) queue_explosion(zom->pos.x, zom->pos.y, true);
@@ -297,7 +304,7 @@ void GameState::update_zombie_logic(float dt) {
                 add_log(tr("[ICE] " + zom->name + " is frozen solid and cannot move! (Frozen until ice melts)",
                            "[BANG] " + zom->name + " bi dong cung va khong the di chuyen! (Dong bang den khi bang tan)"), ImVec4(0.6f, 0.8f, 1.0f, 1.0f));
                 if (!zom->extra_turn && zom->is_burning) {
-                    zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE;
+                    { const int oldHp=zom->hp; zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE; if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
                     floating_texts.push_back({zom->pos, -GameConstants::TerrainPenalties::BURN_DAMAGE, 1.0f, 1.0f});
                     add_log("[FIRE] " + zom->name + " suffered 1 Burn Damage!", ImVec4(1.0f, 0.5f, 0.0f, 1.0f));
                     if (zom->hp <= 0 && zom->type == ZombieType::Exploding) queue_explosion(zom->pos.x, zom->pos.y, true);
@@ -311,7 +318,7 @@ void GameState::update_zombie_logic(float dt) {
                        "[BANG] " + zom->name + " bi dong cung va khong the di chuyen! (Dong bang den khi bang tan)"), ImVec4(0.6f, 0.8f, 1.0f, 1.0f));
             // Apply burn damage only if no extra turn is pending
             if (!zom->extra_turn && zom->is_burning) {
-                zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE;
+                { const int oldHp=zom->hp; zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE; if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
                 floating_texts.push_back({zom->pos, -GameConstants::TerrainPenalties::BURN_DAMAGE, 1.0f, 1.0f});
                 add_log("[FIRE] " + zom->name + " suffered 1 Burn Damage!", ImVec4(1.0f, 0.5f, 0.0f, 1.0f));
                 if (zom->hp <= 0 && zom->type == ZombieType::Exploding) queue_explosion(zom->pos.x, zom->pos.y, true);
@@ -331,6 +338,32 @@ void GameState::update_zombie_logic(float dt) {
             int dx = std::abs(zom->pos.x - human.pos.x);
             int dy = std::abs(zom->pos.y - human.pos.y);
             if (human.hp > 0 && zom->hp > 0 && dx <= 1 && dy <= 1 && (dx != 0 || dy != 0)) {
+                if (reflex_enabled && !human.is_paralyzed && human.stamina >= GameConstants::Weapons::KNIFE_STAMINA_COST &&
+                    active_zombie_idx < reflex_eligible.size() && reflex_eligible[active_zombie_idx]) {
+                    reflex_eligible[active_zombie_idx] = false;
+                    human.stamina -= GameConstants::Weapons::KNIFE_STAMINA_COST;
+                    { const int oldHp=zom->hp; zom->hp -= GameConstants::Weapons::KNIFE_DAMAGE; if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
+                    add_log("[REFLEX] Human stabs " + zom->name + " before its attack!", ImVec4(0.9f,0.9f,0.3f,1));
+                    floating_texts.push_back({zom->pos,-GameConstants::Weapons::KNIFE_DAMAGE,1,1});
+                    if (zom->hp <= 0) {
+                        if (zom->type == ZombieType::Exploding) queue_explosion(zom->pos.x,zom->pos.y,true);
+                        active_zombie_idx++; active_zombie_substep=0;
+                        check_victory_conditions();
+                        return;
+                    }
+                    zom->pending_attack=true;
+                    VisualFX stab;
+                    stab.type=FXType::Knife;
+                    stab.cx=zom->pos.x; stab.cy=zom->pos.y;
+                    stab.timer=stab.max_duration=GameConstants::Timing::FX_BITE_DURATION;
+                    stab.visual_actor=VisualFX::HumanActor;
+                    stab.visual_origin=human.pos;
+                    stab.visual_direction={zom->pos.x-human.pos.x,zom->pos.y-human.pos.y};
+                    stab.visual_target=static_cast<int>(active_zombie_idx);
+                    stab.visual_damage=GameConstants::Weapons::KNIFE_DAMAGE;
+                    attack_animations.push_back(stab);
+                    return;
+                }
                 int dmg = 0;
                 VisualFX atk_fx;
                 atk_fx.cx = human.pos.x;
@@ -359,8 +392,8 @@ void GameState::update_zombie_logic(float dt) {
                     }
                 }
                 
-                human.hp = std::max(0, human.hp - dmg); 
-                if (dmg > 0) sfx("human_pain");
+                { const int oldHp=human.hp; human.hp = std::max(0, human.hp - dmg); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
+
                 floating_texts.push_back({human.pos, -dmg, 1.0f, 1.0f});
                 atk_fx.visual_actor = static_cast<int>(active_zombie_idx);
                 atk_fx.visual_origin = zom->pos;
@@ -386,7 +419,7 @@ void GameState::update_zombie_logic(float dt) {
             }
             // Apply burn damage only if no extra turn is pending
             if (zom->hp > 0 && !zom->extra_turn && zom->is_burning) {
-                zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE;
+                { const int oldHp=zom->hp; zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE; if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
                 floating_texts.push_back({zom->pos, -GameConstants::TerrainPenalties::BURN_DAMAGE, 1.0f, 1.0f});
                 add_log("[FIRE] " + zom->name + " suffered 1 Burn Damage!", ImVec4(1.0f, 0.5f, 0.0f, 1.0f));
                 if (zom->hp <= 0 && zom->type == ZombieType::Exploding) queue_explosion(zom->pos.x, zom->pos.y, true);
@@ -455,7 +488,7 @@ void GameState::update_zombie_logic(float dt) {
                         add_log("-> " + zom->name + " takes an extra turn!", ImVec4(0.4f, 0.9f, 1.0f, 1.0f));
                     } else {
                         if (zom->hp > 0 && zom->is_burning) {
-                            zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE;
+                            { const int oldHp=zom->hp; zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE; if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
                             floating_texts.push_back({zom->pos, -GameConstants::TerrainPenalties::BURN_DAMAGE, 1.0f, 1.0f});
                             add_log("[FIRE] " + zom->name + " suffered 1 Burn Damage!", ImVec4(1.0f, 0.5f, 0.0f, 1.0f));
                             if (zom->hp <= 0 && zom->type == ZombieType::Exploding) queue_explosion(zom->pos.x, zom->pos.y, true);
@@ -488,7 +521,7 @@ void GameState::update_zombie_logic(float dt) {
             } else {
                 // Apply burn damage — this is the final turn (no extra turn pending)
                 if (zom->hp > 0 && zom->is_burning) {
-                    zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE;
+                    { const int oldHp=zom->hp; zom->hp -= GameConstants::TerrainPenalties::BURN_DAMAGE; if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
                     floating_texts.push_back({zom->pos, -GameConstants::TerrainPenalties::BURN_DAMAGE, 1.0f, 1.0f});
                     add_log("[FIRE] " + zom->name + " suffered 1 Burn Damage!", ImVec4(1.0f, 0.5f, 0.0f, 1.0f));
                     if (zom->hp <= 0 && zom->type == ZombieType::Exploding) queue_explosion(zom->pos.x, zom->pos.y, true);

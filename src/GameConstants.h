@@ -3,7 +3,7 @@
 
 namespace GameConstants {
 
-    constexpr const char* GAME_VERSION = "v3.1.1";
+    constexpr const char* GAME_VERSION = "v4.0.0";
 
     // =========================================================================
     // SECTION 1: MAP GENERATION & BOUNDARIES
@@ -223,6 +223,9 @@ namespace GameConstants {
         constexpr int BLAST_WATER_RADIUS_REDUCTION = 1;
         constexpr int BLAST_WALL_BREAK_RADIUS = 1;
         // Knife / Blade parameters
+        constexpr int BAIT_COST=1, BAIT_MIN_STEPS=1, BAIT_MAX_STEPS=6;
+        constexpr double BAIT_SCENT=2.0;
+        constexpr int AIRSTRIKE_COST=1, AIRSTRIKE_COOLDOWN=5, AIRSTRIKE_DRIFT=2, AIRSTRIKE_SCORE_PENALTY=100;
         constexpr int KNIFE_STAMINA_COST = 1;
         constexpr int KNIFE_DAMAGE = 1;
         constexpr int KNIFE_RANGE = 1;
@@ -285,18 +288,7 @@ namespace GameConstants {
         constexpr int BASE_HP_CORRUPTOR = 1;
 
         // Utility of ranged attacks versus conserving ammo / following scent.
-        constexpr double CLEVER_MIN_WEAPON_SCORE = .55;
-        constexpr double CLEVER_FRIENDLY_DAMAGE_COST = .75;
-        constexpr double CLEVER_SELF_DAMAGE_COST = 2.;
-        constexpr double CLEVER_DELAYED_BLAST_WEIGHT = .65;
-        constexpr double CLEVER_MAX_FATAL_THROW_RISK = .18;
-        constexpr double CLEVER_BURN_BONUS = .65;
-        constexpr double CLEVER_LETHAL_BONUS = 2.;
-        constexpr double CLEVER_MELEE_RESERVE = .55;
-        constexpr double CLEVER_KNOCKBACK_BONUS = .20;
-        constexpr double CLEVER_MINE_APPROACH_SCORE = .70;
-        constexpr double CLEVER_MINE_DIRECT_BONUS = .20;
-        constexpr int CLEVER_MINE_TARGET_DISTANCE = 2;
+
         constexpr double CLEVER_MIN_SCENT = .00001;
         constexpr int INFECTION_TURN_DIVISOR = 2;
         // Movement
@@ -383,14 +375,14 @@ namespace GameConstants {
     // SECTION 7: GAMEPLAY TIMING & DELAYS
     // =========================================================================
     namespace Timing {
-        constexpr float ZOMBIE_ATTACK_DELAY = .20f;
+        constexpr float ZOMBIE_ATTACK_DELAY = .25f;
         constexpr float FX_WARP_DURATION = 2.4f;
         constexpr float FX_TURN_END_DURATION = 1.f;
         constexpr float WIND_PUSH_DURATION = 3.f;
         constexpr float MIN_ZOMBIE_STEP_DELAY = .05f;
         constexpr float MULTIKILL_BANNER_DURATION = 2.5f;
         // Zombie phase timing
-        constexpr float ZOMBIE_STEP_DELAY = 0.35f;  // Delay between zombie steps
+        constexpr float ZOMBIE_STEP_DELAY = 0.42f;  // Delay between zombie steps
 
         // Environment phase timing
         constexpr float ENVIRONMENT_STEP_DELAY = 0.9f;  // Delay between environment events
@@ -470,7 +462,7 @@ namespace GameConstants {
         constexpr int STAMINA_REGEN_MAX = 6;
 
         // Loot system
-        constexpr int LOOT_HP_POTION_AMOUNT      = 2;   // HP restored by health potion
+        constexpr int LOOT_HP_POTION_AMOUNT      = 1;   // HP restored by health potion
         constexpr int LOOT_STAMINA_RESTORE       = 6;   // Stamina restored by stamina potion
         constexpr int LOOT_PISTOL_AMMO_AMOUNT    = 3;   // Pistol ammo gained from loot
         constexpr int LOOT_SHOTGUN_AMMO_AMOUNT   = 1;   // Shotgun ammo gained from loot
@@ -481,14 +473,15 @@ namespace GameConstants {
     // Actual cumulative thresholds, per mille (roll 0..999).
     namespace Loot {
         constexpr int ROLL_SCALE = 1000;
-        constexpr int JUNK_END = 750;
-        constexpr int PISTOL_END = 800;
-        constexpr int STAMINA_END = 850;
-        constexpr int HEALTH_END = 890;
-        constexpr int SHOTGUN_END = 930;
-        constexpr int GRENADE_END = 960;
-        constexpr int MOLOTOV_END = 980;
-        constexpr int MINE_END = 995;
+        constexpr int JUNK_END = 450;
+        constexpr int BAIT_ROLLS = 50;
+        constexpr int PISTOL_END = 570;
+        constexpr int STAMINA_END = 670;
+        constexpr int HEALTH_END = 770;
+        constexpr int SHOTGUN_END = 850;
+        constexpr int GRENADE_END = 910;
+        constexpr int MOLOTOV_END = 950;
+        constexpr int MINE_END = 990;
         constexpr int EQUIPMENT_AMOUNT = 1;
         static_assert(0<=JUNK_END && JUNK_END<=PISTOL_END && PISTOL_END<=STAMINA_END &&
             STAMINA_END<=HEALTH_END && HEALTH_END<=SHOTGUN_END && SHOTGUN_END<=GRENADE_END &&
@@ -506,6 +499,9 @@ namespace GameConstants {
     }
 
     namespace Presentation {
+        constexpr float AIRSTRIKE_FLYOVER_SECONDS = 2.8f;
+        constexpr float AIRSTRIKE_RELEASE_FRACTION = .60f;
+        constexpr float AIRSTRIKE_IMPACT_FRACTION = .82f;
         constexpr float CELL_SIZE = 40.f;
         constexpr float BOARD_OFFSET = 20.f;
         constexpr double HUMAN_STEP_SECONDS = .24;
@@ -521,7 +517,7 @@ namespace GameConstants {
         constexpr float LOOT_REVEAL_RISE = 25.f;
         constexpr float EQUIPMENT_ICON_SIZE = 11.f;
         constexpr float EQUIPMENT_HELD_SIZE = 15.f;
-        constexpr int LOG_MAX_LINES = 100;
+
     }
 
     namespace Bot {

@@ -9,7 +9,7 @@
 #include "GameConstants.h"
 
 enum class Terrain : std::uint8_t { Dirt, Water, Wall, Fire, Forest, Ice };
-enum class InputMode : std::uint8_t { MoveMode, TargetKnife, TargetPistol, TargetShotgun, TargetGrenade, TargetMolotov, TargetWarpBolt, UseIcePick, TargetMine };
+enum class InputMode : std::uint8_t { MoveMode, TargetKnife, TargetPistol, TargetShotgun, TargetGrenade, TargetMolotov, TargetWarpBolt, UseIcePick, TargetMine, TargetBait };
 enum class ZombieType : std::uint8_t { Clever, Fast, Exploding, Vampire, Sick, Corruptor };
 enum class TurnPhase : std::uint8_t { HumanTurn, ZombieAnimating, EnvironmentAnimating };
 
@@ -44,6 +44,7 @@ struct GameConfig {
     int initial_stamina = GameConstants::Difficulty::Medium::INITIAL_STAMINA;
     int pistol_ammo   = GameConstants::Difficulty::Medium::PISTOL_AMMO;
     int shotgun_ammo  = GameConstants::Difficulty::Medium::SHOTGUN_AMMO;
+    int bait = 0;
     int grenades      = GameConstants::Difficulty::Medium::GRENADES;
     int mines         = GameConstants::Difficulty::Medium::MINES;
     int molotovs      = GameConstants::Difficulty::Medium::MOLOTOVS;
@@ -80,6 +81,7 @@ struct GameConfig {
 struct LogLine {
     std::string text;
     ImVec4 color;
+    int turn=0;
 };
 
 struct GrenadeTimer {
@@ -179,7 +181,8 @@ enum class LootType : std::uint8_t {
     WarpBolt,     // +1 warp bolt
     Grenade,      // +1 lựu đạn
     Molotov,      // +1 bom xăng
-    Mine          // +1 mìn
+    Mine,         // +1 mìn
+    Bait
 };
 
 // Presentation-only cue. A pickup has already been resolved by the core.

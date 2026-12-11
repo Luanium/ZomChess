@@ -12,7 +12,7 @@ enum class Sprite : std::uint8_t {
     Human, Clever, Fast, Exploder, Vampire, Sick, Corruptor,
     Dirt, Water, Wall, Fire, Forest, Ice,
     Mystery, Grenade, Mine, Molotov, Warp, Pistol, Shotgun, Knife, IcePick, Move,
-    Health, Stamina, PistolAmmo, ShotgunAmmo, Junk, Count
+    Health, Stamina, PistolAmmo, ShotgunAmmo, Junk, Bait, Airstrike, Reflex, Burned, Frozen, Paralyzed, WeatherClear, WeatherWind, WeatherRain, WeatherCloud, WeatherLightning, WeatherHeat, WeatherSnow, WeatherUnknown, Count
 };
 constexpr int PixelSize = 16;
 constexpr int Frames = 3;
@@ -44,7 +44,7 @@ struct Style {
     ActorPainter paintActor;
     Motion motion{};
 };
-const Style& style(std::string_view name = "wasteland");
+const Style& style(std::string_view name = "contrast");
 const Style& nextStyle(std::string_view name);
 Sprite zombie(ZombieType type);
 Sprite terrain(Terrain type);

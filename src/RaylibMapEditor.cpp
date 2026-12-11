@@ -410,16 +410,16 @@ void RaylibApp::mapEditor() {
                 if (showConfirmEraseAllZombies) {
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 220, GetScreenHeight()/2.0f - 80, 440, 160 };
-                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{25,31,27,255});
+                    DrawRectangleLinesEx(popup, 2, Color{67,78,59,255}); DrawRectangle(int(popup.x),int(popup.y),int(popup.width),3,Color{158,174,113,255});
                     DrawText("Erase ALL placed zombies from this map?", (int)popup.x + 20, (int)popup.y + 25, 16, RAYWHITE);
                     DrawText("This cannot be undone.", (int)popup.x + 20, (int)popup.y + 50, 14, Color{255,200,80,255});
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 100, 170, 40 };
                     Rectangle noBtn  = { popup.x + 230, popup.y + 100, 170, 40 };
-                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{34,42,34,255}); DrawRectangleLinesEx(yesBtn,1,Color{67,78,59,255});
                     drawCenteredText("Yes, Erase All", yesBtn, 15, WHITE);
-                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{34,42,34,255}); DrawRectangleLinesEx(noBtn,1,Color{67,78,59,255});
                     drawCenteredText("Cancel", noBtn, 15, WHITE);
 
                     if (mouseClicked && !eraseAllZombiesJustOpened && CheckCollisionPointRec(mouse, yesBtn)) {
@@ -434,17 +434,17 @@ void RaylibApp::mapEditor() {
                 if (showConfirmResetMap) {
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 220, GetScreenHeight()/2.0f - 80, 440, 160 };
-                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{25,31,27,255});
+                    DrawRectangleLinesEx(popup, 2, Color{67,78,59,255}); DrawRectangle(int(popup.x),int(popup.y),int(popup.width),3,Color{158,174,113,255});
                     DrawText("Reset map to empty?", (int)popup.x + 20, (int)popup.y + 22, 16, RAYWHITE);
                     DrawText("(All Dirt, no zombies, no Human)", (int)popup.x + 20, (int)popup.y + 44, 13, Color{200,200,200,255});
                     DrawText("This cannot be undone.", (int)popup.x + 20, (int)popup.y + 68, 14, Color{255,200,80,255});
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 100, 170, 40 };
                     Rectangle noBtn  = { popup.x + 230, popup.y + 100, 170, 40 };
-                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{34,42,34,255}); DrawRectangleLinesEx(yesBtn,1,Color{67,78,59,255});
                     drawCenteredText("Yes, Reset", yesBtn, 15, WHITE);
-                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{34,42,34,255}); DrawRectangleLinesEx(noBtn,1,Color{67,78,59,255});
                     drawCenteredText("Cancel", noBtn, 15, WHITE);
 
                     if (mouseClicked && !resetMapJustOpened && CheckCollisionPointRec(mouse, yesBtn)) {
@@ -461,8 +461,8 @@ void RaylibApp::mapEditor() {
                 if (showConfirmResetTerrain) {
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 220, GetScreenHeight()/2.0f - 80, 440, 160 };
-                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{25,31,27,255});
+                    DrawRectangleLinesEx(popup, 2, Color{67,78,59,255}); DrawRectangle(int(popup.x),int(popup.y),int(popup.width),3,Color{158,174,113,255});
                     DrawText(TextFormat("Fill ALL terrain with %s?", terrainNameStr(editorSelectedTerrain)),
                              (int)popup.x + 20, (int)popup.y + 22, 16, RAYWHITE);
                     DrawText("Zombies and Human position are kept.", (int)popup.x + 20, (int)popup.y + 44, 13, Color{200,200,200,255});
@@ -470,9 +470,9 @@ void RaylibApp::mapEditor() {
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 100, 170, 40 };
                     Rectangle noBtn  = { popup.x + 230, popup.y + 100, 170, 40 };
-                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{34,42,34,255}); DrawRectangleLinesEx(yesBtn,1,Color{67,78,59,255});
                     drawCenteredText("Yes, Fill", yesBtn, 15, WHITE);
-                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{34,42,34,255}); DrawRectangleLinesEx(noBtn,1,Color{67,78,59,255});
                     drawCenteredText("Cancel", noBtn, 15, WHITE);
 
                     if (mouseClicked && !resetTerrainJustOpened && CheckCollisionPointRec(mouse, yesBtn)) {
@@ -487,16 +487,16 @@ void RaylibApp::mapEditor() {
                 if (showConfirmExitGame) {
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 240, GetScreenHeight()/2.0f - 90, 480, 180 };
-                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{25,31,27,255});
+                    DrawRectangleLinesEx(popup, 2, Color{67,78,59,255}); DrawRectangle(int(popup.x),int(popup.y),int(popup.width),3,Color{158,174,113,255});
                     DrawText("WARNING: All unsaved progress will be lost!", (int)popup.x + 20, (int)popup.y + 20, 15, Color{255,200,80,255});
                     DrawText("Are you sure you want to quit the game?", (int)popup.x + 20, (int)popup.y + 45, 15, RAYWHITE);
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 110, 180, 40 };
                     Rectangle noBtn  = { popup.x + 260, popup.y + 110, 180, 40 };
-                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{34,42,34,255}); DrawRectangleLinesEx(yesBtn,1,Color{67,78,59,255});
                     drawCenteredText("Yes, Quit Game", yesBtn, 16, WHITE);
-                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{34,42,34,255}); DrawRectangleLinesEx(noBtn,1,Color{67,78,59,255});
                     drawCenteredText("Cancel", noBtn, 16, WHITE);
 
     #ifndef __EMSCRIPTEN__

@@ -34,3 +34,6 @@ the model has no temporal scent trail. Only training displays the field.
 Run functional checks with `cmake --build build --target zomchess_regression
 zomchess_art_regression -j4` followed by `ctest --test-dir build
 --output-on-failure`.
+
+## v4.0.0 additions
+Lessons 10–12 introduce Bait, Reflex Stab and Airstrike using real controls. The final field exercise is lesson 13 and introduces Battle History, forecasts and snapshot export.

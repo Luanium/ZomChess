@@ -14,6 +14,7 @@ public:
     void stopMusic();
     void setMusicVolume(float volume);
     void updateMusic();
+    void updateZombieAmbience(bool active);
     bool loadSoundFromMemory(const std::string&, const void*, std::size_t) { return true; }
     bool loadSoundFromBuffer(const std::string&, int) { return true; }
     void playSound(const std::string& name);
@@ -30,6 +31,7 @@ private:
     struct MusicSource { const unsigned char* bytes; int size; };
     bool initialized = false;
     bool currentlyPlaying = false;
+    float zombieAmbienceDelay = 0.f;
     float soundVolume = 70.0f;
     float musicVolume = 50.0f;
     std::string currentTrack;

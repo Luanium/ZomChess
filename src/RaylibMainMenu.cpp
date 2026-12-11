@@ -9,11 +9,32 @@
 #include <sstream>
 
 void RaylibApp::mainMenu(float dtSeconds) {
+    const Color ink{220,222,204,255}, muted{145,153,130,255}, olive{158,174,113,255};
+    const Color amber{192,154,91,255}, rust{182,99,77,255};
+    const bool modal=showCredits||showConfirmExitGame||showImportWarnPopup
+#ifndef __EMSCRIPTEN__
+        ||saveBrowser.is_open||loadBrowser.is_open
+#endif
+        ;
+    const bool hubClick=mouseClicked&&!modal;
+    const bool hubDown=mouseDown&&!modal;
+    tutorialBtn={42,146,294,36};
+    easyBtn={42,224,294,30}; mediumBtn={42,258,294,30};
+    hardBtn={42,292,294,30}; Rectangle nightmareBtn={42,326,294,30}; unfairBtn={42,360,294,30};
+    bool presetApplied=false;
+    exportBtn={42,436,144,36}; importBtn={192,436,144,36};
+    startCustomBtn={42,480,294,36};
+    creditsBtn={42,570,144,34};
+#ifndef __EMSCRIPTEN__
+    quitGameBtn={192,570,144,34};
+#endif
+    sliderX=390; sliderW=962;
+
                 if (ioMessageTimer > 0.0f) {
                     ioMessageTimer -= dtSeconds;
                     if (ioMessageTimer <= 0.0f) ioMessage.clear();
                 }
-                if (mouseClicked
+                if (hubClick
     #ifndef __EMSCRIPTEN__
                     && !saveBrowser.is_open && !loadBrowser.is_open
     #endif
@@ -25,25 +46,23 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     if (CheckCollisionPointRec(mouse, easyBtn))   chosen = 0;
                     if (CheckCollisionPointRec(mouse, mediumBtn)) chosen = 1;
                     if (CheckCollisionPointRec(mouse, hardBtn))   chosen = 2;
-                    if (CheckCollisionPointRec(mouse, unfairBtn)) chosen = 3;
+                    if (CheckCollisionPointRec(mouse, nightmareBtn)) chosen = 3;
+                    if (CheckCollisionPointRec(mouse, unfairBtn)) chosen = 4;
                     if (chosen >= 0) {
                         state.apply_quick_difficulty(chosen);
-                        state.init_game();
-                        centerViewOnHuman();
-                        state.current_scene = GameScene::Playing;
-                        AudioManager::getInstance().playMusic("battle");
-                        survivalWave = 0; survivalKills = 0;
-                        waveKills = 0; waveKillsCounted = false; endMusicPlayed = false;
+                        presetApplied=true;hasImportedConfig=false;
+                        ioMessage="Preset loaded. Review settings and launch.";
+                        ioMessageTimer=5.f;
                     }
     #ifndef __EMSCRIPTEN__
                     if (CheckCollisionPointRec(mouse, exportBtn)) {
-                        saveBrowser.open(FileBrowser::Mode::Save, "my_custom_challenge.zom");
+                        saveBrowser.open(FileBrowser::Mode::Save, "my_custom_challenge.zom"); mouseClicked=false;
                     }
                     if (CheckCollisionPointRec(mouse, importBtn)) {
-                        loadBrowser.open(FileBrowser::Mode::Open, "my_custom_challenge.zom");
+                        loadBrowser.open(FileBrowser::Mode::Open, "my_custom_challenge.zom"); mouseClicked=false;
                     }
                     if (hasImportedConfig && CheckCollisionPointRec(mouse, startCustomBtn)) {
-                        state.init_game();
+                        summaryTurn=0;showHistory=false;state.start_imported_game();
                         centerViewOnHuman();
                         state.current_scene = GameScene::Playing;
                         AudioManager::getInstance().playMusic("battle");
@@ -53,7 +72,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
     #else
                     // WASM: use browser download/upload instead of FileBrowser
                     if (CheckCollisionPointRec(mouse, exportBtn)) {
-                        std::string content = state.serialize_to_string();
+                        std::string content = state.export_content();
                         js_download_text("challenge.zom", content.c_str());
                         ioMessage = "Exported! Check your downloads folder.";
                         ioMessageTimer = 4.0f;
@@ -65,7 +84,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         ioMessageTimer = 6.0f;
                     }
                     if (hasImportedConfig && CheckCollisionPointRec(mouse, startCustomBtn)) {
-                        state.init_game();
+                        summaryTurn=0;showHistory=false;state.start_imported_game();
                         centerViewOnHuman();
                         state.current_scene = GameScene::Playing;
                         AudioManager::getInstance().playMusic("battle");
@@ -84,15 +103,37 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 }
 
                 BeginDrawing();
-                ClearBackground(Color{22, 23, 25, 255});
-                DrawText("ZomChess", 60, 40, 48, RAYWHITE);
-
+                ClearBackground(Color{17,21,19,255});
+                // Low-contrast tactical grid and panel framing.
+                for(int x=0;x<GetScreenWidth();x+=32) DrawLine(x,0,x,GetScreenHeight(),Color{35,42,35,100});
+                for(int y=0;y<GetScreenHeight();y+=32) DrawLine(0,y,GetScreenWidth(),y,Color{35,42,35,100});
+                DrawRectangle(24,22,330,610,Color{25,31,27,255});
+                DrawRectangleLinesEx({24,22,330,610},1,Color{67,78,59,255});
+                DrawRectangle(370,22,1006,610,Color{25,31,27,255});
+                DrawRectangleLinesEx({370,22,1006,610},1,Color{67,78,59,255});
+                DrawRectangle(24,22,330,3,olive); DrawRectangle(370,22,1006,3,olive);
+                DrawText("ZomChess",42,39,42,ink);
+                DrawText("TACTICAL SURVIVAL",44,86,14,muted);
+                DrawText(GameConstants::GAME_VERSION,270,90,12,muted);
+                auto hubButton=[&](Rectangle r,const char* label,Color accent,bool enabled=true,bool primary=false){
+                    bool hover=enabled&&!modal&&CheckCollisionPointRec(mouse,r);
+                    Color fill=enabled?(hover?Color{59,69,47,255}:primary?Color{48,59,37,255}:Color{34,42,34,255}):Color{29,33,30,255};
+                    DrawRectangleRec(r,fill);
+                    DrawRectangleLinesEx(r,1,enabled?(hover?accent:Color{73,83,63,255}):Color{48,54,46,255});
+                    DrawRectangle(int(r.x),int(r.y),3,int(r.height),enabled?accent:Color{58,63,55,255});
+                    drawCenteredText(label,r,16,enabled?ink:Color{102,109,96,255});
+                };
+                auto section=[&](const char* label,float x,float y,float w){
+                    DrawText(label,int(x),int(y),15,muted);
+                    float tw=MeasureText(label,15);
+                    if(w>tw+14)DrawLine(int(x+tw+12),int(y+8),int(x+w),int(y+8),Color{65,75,58,255});
+                };
                 // ── Music / SFX / Survival toggles ──
                 {
-                    Vector2 musicPos = {60, 95}, sfxPos = {168, 95}, survPos = {258, 95};
-                    bool musicClick    = drawCheckbox(mouse, mouseClicked, musicPos.x, musicPos.y, state.music_enabled, "Music");
-                    bool sfxClick      = drawCheckbox(mouse, mouseClicked, sfxPos.x,   sfxPos.y,   state.sfx_enabled,   "SFX");
-                    bool survivalClick = drawCheckbox(mouse, mouseClicked, survPos.x,  survPos.y,  survivalMode,        "Survival");
+                    Vector2 musicPos = {42, 112}, sfxPos = {142, 112}, survPos = {224, 112};
+                    bool musicClick    = drawCheckbox(mouse, hubClick, musicPos.x, musicPos.y, state.music_enabled, "Music");
+                    bool sfxClick      = drawCheckbox(mouse, hubClick, sfxPos.x,   sfxPos.y,   state.sfx_enabled,   "SFX");
+                    bool survivalClick = drawCheckbox(mouse, hubClick, survPos.x,  survPos.y,  survivalMode,        "Survival");
 
                     if (musicClick
     #ifndef __EMSCRIPTEN__
@@ -120,79 +161,63 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     }
                 }
 
-                DrawRectangleRounded(tutorialBtn,.2f,4,Color{28,106,108,255});
-                drawCenteredText("INTERACTIVE TUTORIAL",tutorialBtn,16,WHITE);
-                // ── Left column: Quick Play ──
-                DrawText("Quick Play", 60, 160, 22, Color{130, 220, 255, 255});
-                DrawRectangleRec(easyBtn, Color{0,150,0,255});
-                drawCenteredText("EASY", easyBtn, 20, WHITE);
-                DrawRectangleRec(mediumBtn, Color{150,150,0,255});
-                drawCenteredText("MEDIUM", mediumBtn, 20, WHITE);
-                DrawRectangleRec(hardBtn, Color{200,100,0,255});
-                drawCenteredText("HARD", hardBtn, 20, WHITE);
-                DrawRectangleRec(unfairBtn, Color{200,0,0,255});
-                drawCenteredText("UNFAIR", unfairBtn, 20, WHITE);
-
-    #ifndef __EMSCRIPTEN__
-                DrawText("Challenge Files", 60, 415, 18, Color{230, 210, 100, 255});
-                DrawRectangleRec(exportBtn, Color{0,110,110,255});
-                drawCenteredText("Export .zom", exportBtn, 15, WHITE);
-                DrawRectangleRec(importBtn, Color{110,90,0,255});
-                drawCenteredText("Import .zom", importBtn, 15, WHITE);
-
-                DrawRectangleRec(startCustomBtn, hasImportedConfig ? Color{160,60,180,255} : Color{60,60,60,255});
-                drawCenteredText("Start Imported Game", startCustomBtn, 16, WHITE);
-    #else
-                DrawText("Challenge Files", 60, 415, 18, Color{230, 210, 100, 255});
-                DrawRectangleRec(exportBtn, Color{0,110,110,255});
-                drawCenteredText("Export .zom", exportBtn, 15, WHITE);
-                DrawRectangleRec(importBtn, Color{110,90,0,255});
-                drawCenteredText("Import .zom", importBtn, 15, WHITE);
-                DrawRectangleRec(startCustomBtn, hasImportedConfig ? Color{160,60,180,255} : Color{60,60,60,255});
-                drawCenteredText("Start Imported Game", startCustomBtn, 16, WHITE);
-    #endif
-                DrawRectangleRec(creditsBtn, Color{70,70,110,255});
-                drawCenteredText("Credits", creditsBtn, 16, WHITE);
-
-    #ifndef __EMSCRIPTEN__
-                DrawRectangleRec(quitGameBtn, Color{140,20,20,255});
-                drawCenteredText("Quit Game", quitGameBtn, 16, WHITE);
-    #endif
-
-                if (!ioMessage.empty()) {
-                    DrawText(ioMessage.c_str(), 60, 510, 15, Color{255, 220, 100, 255});
+                hubButton(tutorialBtn,"INTERACTIVE TUTORIAL",olive);
+                section("01 / QUICK PLAY",42,201,294);
+                hubButton(easyBtn,"EASY",olive);
+                hubButton(mediumBtn,"NORMAL",amber);
+                hubButton(hardBtn,"HARD",Color{181,124,75,255});
+                hubButton(nightmareBtn,"NIGHTMARE",rust);
+                hubButton(unfairBtn,"UNFAIR",Color{155,65,58,255});
+                section("02 / CHALLENGE FILES",42,410,294);
+                hubButton(exportBtn,"Export .zom",olive);
+                hubButton(importBtn,"Import .zom",olive);
+                hubButton(startCustomBtn,"Start Imported Game",olive,hasImportedConfig,true);
+                if(!ioMessage.empty()){
+                    BeginScissorMode(42,522,294,36);
+                    DrawText(ioMessage.c_str(),42,530,13,amber);
+                    EndScissorMode();
                 }
-
-                // ── Right column: Custom Difficulty (2 sub-columns, scrollable) ──
-                DrawText("Custom Difficulty", (int)sliderX, 40, 26, Color{255, 140, 220, 255});
-                DrawLine((int)sliderX - 30, 30, (int)sliderX - 30, 620, Color{70,70,70,255});
-
+                hubButton(creditsBtn,"Credits",muted);
+#ifndef __EMSCRIPTEN__
+                hubButton(quitGameBtn,"Quit Game",rust);
+#endif
+                DrawText("03 / CUSTOM OPERATION",390,38,25,ink);
+                DrawText("Configure the battlefield and your starting resources.",390,69,14,muted);
+                DrawText("SCROLL TO CONFIGURE",1152,69,12,muted);
                 static float customScroll = 0.0f;
                 static float customScrollMaxCache = 0.0f;
-                Rectangle scrollArea = { sliderX - 15, 68, sliderW + 30, 500 };
-                if (CheckCollisionPointRec(mouse, scrollArea)) {
+                if(presetApplied)customScroll=0.f;
+                Rectangle scrollArea = { sliderX - 8, 104, sliderW + 16, 440 };
+                if (!modal && CheckCollisionPointRec(mouse, scrollArea)) {
                     customScroll -= GetMouseWheelMove() * 30.0f;
                     customScroll = std::max(0.0f, std::min(customScroll, customScrollMaxCache));
                 }
 
-                float colAW = 330.0f; // left sub-column width (Map/Human/Weapons/Zombies)
+                float colAW = 424.0f; // left sub-column width (Map/Human/Weapons/Zombies)
                 float colBX = sliderX + colAW + 40.0f; // right sub-column X (Terrain/Weather)
                 float colBW = sliderW - colAW - 40.0f;
 
+                DrawRectangleRec(scrollArea,Color{20,26,22,255});
+                DrawRectangleLinesEx(scrollArea,1,Color{57,67,51,255});
+                const bool scrollClick=hubClick&&CheckCollisionPointRec(mouse,scrollArea);
+                const bool scrollDown=hubDown&&CheckCollisionPointRec(mouse,scrollArea);
                 BeginScissorMode((int)scrollArea.x, (int)scrollArea.y, (int)scrollArea.width, (int)scrollArea.height);
-                float baseY = 68.0f - customScroll;
+                float baseY = scrollArea.y + 8.0f - customScroll;
 
                 // A small local slider drawer bound to colA width so labels/tracks fit
-                auto drawSliderW = [&](const char* label, int* val, int minV, int maxV, float x, float w, float y, Color barColor) {
-                    DrawText(TextFormat("%s: %d", label, *val), (int)x, (int)y, 14, RAYWHITE);
+                auto drawSliderW = [&](const char* label, int* val, int minV, int maxV, float x, float w, float y, Color barColor, art::Sprite sprite=art::Sprite::Count) {
+                    if(sprite!=art::Sprite::Count)boardArt.draw(sprite,{x,y-4,24,24});
+                    DrawText(label,int(x+(sprite==art::Sprite::Count?0:30)),int(y),15,ink);
+                    const char* number=TextFormat("%d",*val);
+                    DrawText(number,int(x+w-MeasureText(number,15)),int(y),15,olive);
                     Rectangle track = { x, y + 20, w, 7 };
-                    DrawRectangleRounded(track, 0.5f, 4, Color{40,40,40,255});
+                    DrawRectangleRec(track,Color{47,56,44,255});
                     float pct = (float)(*val - minV) / (float)(maxV - minV);
                     Rectangle fill = { x, y + 20, w * pct, 7 };
-                    DrawRectangleRounded(fill, 0.5f, 4, barColor);
+                    DrawRectangleRec(fill,Color{(unsigned char)((barColor.r+olive.r*2)/3),(unsigned char)((barColor.g+olive.g*2)/3),(unsigned char)((barColor.b+olive.b*2)/3),255});
                     float knobX = x + w * pct;
-                    DrawCircle((int)knobX, (int)(y + 23), 5.5f, RAYWHITE);
-                    if (mouseDown && CheckCollisionPointRec(mouse, Rectangle{x - 10, y, w + 20, 32})) {
+                    DrawRectangle(int(knobX)-3,int(y+17),6,13,ink);
+                    if (scrollDown && CheckCollisionPointRec(mouse, Rectangle{x - 10, y, w + 20, 32})) {
                         float p = (mouse.x - x) / w;
                         p = std::max(0.0f, std::min(1.0f, p));
                         *val = minV + (int)std::round(p * (maxV - minV));
@@ -201,9 +226,10 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
                 // ── COLUMN A: Map / Human / Weapons / Zombie counts ──
                 float ay = baseY;
-                DrawText("Map Size", (int)sliderX, (int)ay, 17, Color{130,220,255,255}); ay += 24;
+                section("MAP SIZE",sliderX,ay,colAW); ay += 24;
                 static int savedManualMapW = state.active_config.map_width;
                 static int savedManualMapH = state.active_config.map_height;
+                if(presetApplied){savedManualMapW=state.active_config.map_width;savedManualMapH=state.active_config.map_height;}
 
                 if (state.active_config.custom_map_mode) {
                     // Locked: map size always matches the custom_grid actual size
@@ -231,7 +257,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     savedManualMapW = state.active_config.map_width;
                     savedManualMapH = state.active_config.map_height;
                 }
-                DrawText("Human Status", (int)sliderX, (int)ay, 17, Color{130,220,255,255}); ay += 24;
+                section("HUMAN STATUS",sliderX,ay,colAW); ay += 24;
                 drawSliderW("Human HP", &state.active_config.human_hp,
                             GameConstants::Difficulty::SliderBounds::HUMAN_HP_MIN,
                             GameConstants::Difficulty::SliderBounds::HUMAN_HP_MAX, sliderX, colAW, ay, Color{220,180,60,255}); ay += 42;
@@ -251,7 +277,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 bool humanPosLocked = state.active_config.custom_map_mode;
 
                 // "Manual" checkbox — greyed out when locked
-                bool humanPosClick = drawCheckbox(mouse, mouseClicked && !humanPosLocked,
+                bool humanPosClick = drawCheckbox(mouse, scrollClick && !humanPosLocked,
                                                   sliderX, ay,
                                                   state.active_config.custom_human_pos_set && !humanPosLocked,
                                                   humanPosLocked ? "Manual Spawn Position (set in Map Editor)"
@@ -286,7 +312,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         DrawRectangleRec(plusBtn, btnColor);
                         drawCenteredText("+", plusBtn, 16, WHITE);
 
-                        if (mouseClicked) {
+                        if (scrollClick) {
                             if (CheckCollisionPointRec(mouse, minusBtn) && *val > minV) (*val)--;
                             if (CheckCollisionPointRec(mouse, plusBtn)  && *val < maxV) (*val)++;
                         }
@@ -302,25 +328,26 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 }
                 ay += 8; // gap before Weapons
 
-                DrawText("Weapons", (int)sliderX, (int)ay, 17, Color{130,220,255,255}); ay += 24;
+                section("WEAPONS",sliderX,ay,colAW); ay += 24;
                 drawSliderW("Pistol Ammo", &state.active_config.pistol_ammo,
                             GameConstants::Difficulty::SliderBounds::PISTOL_AMMO_MIN,
-                            GameConstants::Difficulty::SliderBounds::PISTOL_AMMO_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::PISTOL_AMMO_MAX, sliderX, colAW, ay, Color{200,120,60,255}, art::Sprite::Pistol); ay += 42;
                 drawSliderW("Shotgun Ammo", &state.active_config.shotgun_ammo,
                             GameConstants::Difficulty::SliderBounds::SHOTGUN_AMMO_MIN,
-                            GameConstants::Difficulty::SliderBounds::SHOTGUN_AMMO_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::SHOTGUN_AMMO_MAX, sliderX, colAW, ay, Color{200,120,60,255}, art::Sprite::Shotgun); ay += 42;
                 drawSliderW("Warp Ammo", &state.active_config.warp_charges,
                             GameConstants::Difficulty::SliderBounds::WARP_CHARGES_MIN,
-                            GameConstants::Difficulty::SliderBounds::WARP_CHARGES_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::WARP_CHARGES_MAX, sliderX, colAW, ay, Color{200,120,60,255}, art::Sprite::Warp); ay += 42;
                 drawSliderW("Grenades", &state.active_config.grenades,
                             GameConstants::Difficulty::SliderBounds::GRENADES_MIN,
-                            GameConstants::Difficulty::SliderBounds::GRENADES_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::GRENADES_MAX, sliderX, colAW, ay, Color{200,120,60,255}, art::Sprite::Grenade); ay += 42;
                 drawSliderW("Molotovs", &state.active_config.molotovs,
                             GameConstants::Difficulty::SliderBounds::MOLOTOVS_MIN,
-                            GameConstants::Difficulty::SliderBounds::MOLOTOVS_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 42;
+                            GameConstants::Difficulty::SliderBounds::MOLOTOVS_MAX, sliderX, colAW, ay, Color{200,120,60,255}, art::Sprite::Molotov); ay += 42;
                 drawSliderW("Mines", &state.active_config.mines,
                             GameConstants::Difficulty::SliderBounds::MINES_MIN,
-                            GameConstants::Difficulty::SliderBounds::MINES_MAX, sliderX, colAW, ay, Color{200,120,60,255}); ay += 50;
+                            GameConstants::Difficulty::SliderBounds::MINES_MAX, sliderX, colAW, ay, Color{200,120,60,255}, art::Sprite::Mine); ay += 42;
+                drawSliderW("Bait", &state.active_config.bait, 0, 5, sliderX, colAW, ay, Color{200,120,60,255}, art::Sprite::Bait); ay += 50;
 
                 int available = state.calculate_available_spawn_cells();
                 int totalZoms = state.active_config.count_normal + state.active_config.count_fast +
@@ -350,10 +377,10 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     for (int i = 0; i < n; ++i) p[i+1] = p[i] + *values[i];
 
                     bool hovered = CheckCollisionPointRec(mouse, Rectangle{x, y - 6, w, barH + 12});
-                    bool mouseDownHere = IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
+                    bool mouseDownHere = scrollDown &&
                                           CheckCollisionPointRec(mouse, Rectangle{x, y - 6, w, barH + 12});
 
-                    if (mouseDownHere && (activeBarId != barId || activeKnob == -1) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                    if (mouseDownHere && (activeBarId != barId || activeKnob == -1) && scrollClick) {
                         float clickPct = (mouse.x - x) / w * 100.0f;
                         clickPct = std::max(0.0f, std::min(100.0f, clickPct));
                         int nearest = 1; float bestDist = 1e9f;
@@ -364,9 +391,9 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         activeKnob = nearest;
                         activeBarId = barId;
                     }
-                    if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) { if (activeBarId == barId) activeKnob = -1; }
+                    if (!scrollDown) { if (activeBarId == barId) activeKnob = -1; }
 
-                    if (activeBarId == barId && activeKnob >= 1 && activeKnob < n && IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                    if (activeBarId == barId && activeKnob >= 1 && activeKnob < n && scrollDown) {
                         float pct = (mouse.x - x) / w * 100.0f;
                         pct = std::max(0.0f, std::min(100.0f, pct));
                         int newVal = (int)std::round(pct);
@@ -395,7 +422,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
                 bool terrainRatioLocked = state.active_config.custom_map_mode;
                 DrawText("Terrain Ratios (sum = 100%)", (int)colBX, (int)by,
-                         16, terrainRatioLocked ? Color{110,110,60,255} : Color{230,210,100,255});
+                         16, terrainRatioLocked ? Color{110,110,60,255} : amber);
                 if (terrainRatioLocked) {
                     DrawText("(locked - using Custom Map)", (int)colBX + 260, (int)by + 2, 13, Color{200,200,80,255});
                 }
@@ -412,6 +439,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                             : tcFull[i];
                     }
                     const char* tl[5] = { "Dirt", "Wall", "Water", "Forest", "Ice" };
+                    const art::Sprite ts[]={art::Sprite::Dirt,art::Sprite::Wall,art::Sprite::Water,art::Sprite::Forest,art::Sprite::Ice};
 
                     if (terrainRatioLocked) {
                         // Draw a disabled, non-interactive bar
@@ -435,22 +463,23 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     Color legTextCol = terrainRatioLocked ? Color{110,110,110,255} : RAYWHITE;
                     for (int i = 0; i < 5; ++i) {
                         float lx = colBX + (i % 3) * legW;
-                        float ly = by + (i / 3) * 22.0f;
-                        DrawRectangle((int)lx, (int)ly + 2, 12, 12, tc[i]);
-                        DrawText(TextFormat("%s: %d%%", tl[i], *tv[i]), (int)lx + 18, (int)ly, 13, legTextCol);
+                        float ly = by + (i / 3) * 30.0f;
+                        boardArt.draw(ts[i],{lx,ly,24,24},0,terrainRatioLocked?Color{130,130,130,255}:WHITE);
+                        DrawRectangle(int(lx),int(ly+24),24,2,tc[i]);
+                        DrawText(TextFormat("%s: %d%%", tl[i], *tv[i]), (int)lx + 29, (int)ly+5, 13, legTextCol);
                     }
-                    by += 22.0f * 2 + 12;
+                    by += 30.0f * 2 + 12;
                 }
 
                 // ── Enable Environment Events checkbox ──
-                bool enableEnvClick = drawCheckbox(mouse, mouseClicked, colBX, by, state.active_config.enable_environment, "Enable Environment Events");
+                bool enableEnvClick = drawCheckbox(mouse, scrollClick, colBX, by, state.active_config.enable_environment, "Enable Environment Events");
                 if (enableEnvClick) {
                     state.active_config.enable_environment = !state.active_config.enable_environment;
                 }
                 by += 32;
 
                 DrawText("Weather Probabilities (sum = 100%)", (int)colBX, (int)by,
-                         16, state.active_config.enable_environment ? Color{230,210,100,255} : Color{90,85,60,255});
+                         16, state.active_config.enable_environment ? amber : Color{90,85,60,255});
                 by += 26;
                 {
                     int* wv[7] = { &state.active_config.env_prob_clear, &state.active_config.env_prob_wind,
@@ -465,6 +494,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         wc[i] = envOn ? wcFull[i] : Color{ (unsigned char)(wcFull[i].r/3), (unsigned char)(wcFull[i].g/3), (unsigned char)(wcFull[i].b/3), 255 };
                     }
                     const char* wl[7] = { "Clear", "Wind", "Rain", "Dark Clouds", "Lightning", "Heatwave", "Blizzard" };
+                    const art::Sprite ws[]={art::Sprite::WeatherClear,art::Sprite::WeatherWind,art::Sprite::WeatherRain,art::Sprite::WeatherCloud,art::Sprite::WeatherLightning,art::Sprite::WeatherHeat,art::Sprite::WeatherSnow};
                     if (envOn) {
                         drawMultiSlider(wv, wc, wl, 7, colBX, colBW, by, 1002);
                     } else {
@@ -484,25 +514,27 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     Color legTextCol = envOn ? RAYWHITE : Color{110,110,110,255};
                     for (int i = 0; i < 7; ++i) {
                         float lx = colBX + (i % 3) * legW;
-                        float ly = by + (i / 3) * 22.0f;
-                        DrawRectangle((int)lx, (int)ly + 2, 12, 12, wc[i]);
-                        DrawText(TextFormat("%s: %d%%", wl[i], *wv[i]), (int)lx + 18, (int)ly, 13, legTextCol);
+                        float ly = by + (i / 3) * 30.0f;
+                        boardArt.draw(ws[i],{lx,ly,24,24},0,envOn?WHITE:Color{130,130,130,255});
+                        DrawRectangle(int(lx),int(ly+24),24,2,wc[i]);
+                        DrawText(TextFormat("%s: %d%%", wl[i], *wv[i]), (int)lx + 29, (int)ly+5, 13, legTextCol);
                     }
-                    by += 22.0f * 3 + 16;
+                    by += 30.0f * 3 + 16;
                 }
 
                 // ── Zombie Counts (moved here, below Weather) ──
                 bool zombieCountsLocked = state.active_config.custom_map_mode && !state.active_config.custom_zombie_spawns.empty();
 
-                DrawText("Zombie Counts", (int)colBX, (int)by, 17, Color{255,100,100,255});
+                section("ZOMBIE COUNTS",colBX,by,colBW);
                 if (zombieCountsLocked) {
                     DrawText("(locked - set via Map Editor)", (int)colBX + 160, (int)by + 2, 13, Color{200,200,80,255});
                 }
                 by += 24;
 
                 if (zombieCountsLocked) {
-                    auto drawLockedSliderW = [&](const char* label, int val, int minV, int maxV, float x, float w, float y, Color barColor) {
-                        DrawText(TextFormat("%s: %d", label, val), (int)x, (int)y, 14, Color{150,150,150,255});
+                    auto drawLockedSliderW = [&](const char* label, int val, int minV, int maxV, float x, float w, float y, Color barColor, art::Sprite sprite) {
+                        boardArt.draw(sprite,{x,y-4,24,24},0,Color{150,150,150,255});
+                        DrawText(TextFormat("%s: %d", label, val), (int)x+30, (int)y, 14, Color{150,150,150,255});
                         Rectangle track = { x, y + 20, w, 7 };
                         DrawRectangleRounded(track, 0.5f, 4, Color{30,30,30,255});
                         float pct = (maxV > minV) ? (float)(val - minV) / (float)(maxV - minV) : 0.0f;
@@ -511,30 +543,30 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         DrawRectangleRounded(fill, 0.5f, 4, dim);
                     };
                     drawLockedSliderW("Clever Zombies", state.active_config.count_normal, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_CLEVER_MAX, colBX, colBW, by, Color{45,175,90,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_CLEVER_MAX, colBX, colBW, by, Color{45,175,90,255}, art::Sprite::Clever); by += 42;
                     drawLockedSliderW("Fast Sprinters", state.active_config.count_fast, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_FAST_MAX, colBX, colBW, by, Color{55,168,255,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_FAST_MAX, colBX, colBW, by, Color{55,168,255,255}, art::Sprite::Fast); by += 42;
                     drawLockedSliderW("Volatile Exploders", state.active_config.count_exploding, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_EXPLODING_MAX, colBX, colBW, by, Color{230,140,20,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_EXPLODING_MAX, colBX, colBW, by, Color{230,140,20,255}, art::Sprite::Exploder); by += 42;
                     drawLockedSliderW("Vampiric Draculas", state.active_config.count_vampire, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_VAMPIRE_MAX, colBX, colBW, by, Color{170,50,170,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_VAMPIRE_MAX, colBX, colBW, by, Color{170,50,170,255}, art::Sprite::Vampire); by += 42;
                     drawLockedSliderW("Sick Carriers", state.active_config.count_sick, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_SICK_MAX, colBX, colBW, by, Color{210,190,65,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_SICK_MAX, colBX, colBW, by, Color{210,190,65,255}, art::Sprite::Sick); by += 42;
                     drawLockedSliderW("Corruptors", state.active_config.count_corruptor, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_CORRUPTOR_MAX, colBX, colBW, by, Color{0,210,190,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_CORRUPTOR_MAX, colBX, colBW, by, Color{0,210,190,255}, art::Sprite::Corruptor); by += 42;
                 } else {
                     drawSliderW("Clever Zombies", &state.active_config.count_normal, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_CLEVER_MAX, colBX, colBW, by, Color{45,175,90,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_CLEVER_MAX, colBX, colBW, by, Color{45,175,90,255}, art::Sprite::Clever); by += 42;
                     drawSliderW("Fast Sprinters", &state.active_config.count_fast, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_FAST_MAX, colBX, colBW, by, Color{55,168,255,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_FAST_MAX, colBX, colBW, by, Color{55,168,255,255}, art::Sprite::Fast); by += 42;
                     drawSliderW("Volatile Exploders", &state.active_config.count_exploding, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_EXPLODING_MAX, colBX, colBW, by, Color{230,140,20,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_EXPLODING_MAX, colBX, colBW, by, Color{230,140,20,255}, art::Sprite::Exploder); by += 42;
                     drawSliderW("Vampiric Draculas", &state.active_config.count_vampire, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_VAMPIRE_MAX, colBX, colBW, by, Color{170,50,170,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_VAMPIRE_MAX, colBX, colBW, by, Color{170,50,170,255}, art::Sprite::Vampire); by += 42;
                     drawSliderW("Sick Carriers", &state.active_config.count_sick, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_SICK_MAX, colBX, colBW, by, Color{210,190,65,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_SICK_MAX, colBX, colBW, by, Color{210,190,65,255}, art::Sprite::Sick); by += 42;
                     drawSliderW("Corruptors", &state.active_config.count_corruptor, 0,
-                                GameConstants::Difficulty::SliderBounds::COUNT_CORRUPTOR_MAX, colBX, colBW, by, Color{0,210,190,255}); by += 42;
+                                GameConstants::Difficulty::SliderBounds::COUNT_CORRUPTOR_MAX, colBX, colBW, by, Color{0,210,190,255}, art::Sprite::Corruptor); by += 42;
                 }
 
                 available = state.calculate_available_spawn_cells();
@@ -551,7 +583,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     state.active_config.spawn_shield = false;
                     drawCheckbox(mouse, false, sliderX, ay, false, "Spawn Shield (disabled with Custom Map)");
                 } else {
-                    bool spawnShieldClick = drawCheckbox(mouse, mouseClicked, sliderX, ay, state.active_config.spawn_shield, "Spawn Shield (safe 5x5 zone)");
+                    bool spawnShieldClick = drawCheckbox(mouse, scrollClick, sliderX, ay, state.active_config.spawn_shield, "Spawn Shield (safe 5x5 zone)");
                     if (spawnShieldClick) {
                         state.active_config.spawn_shield = !state.active_config.spawn_shield;
                     }
@@ -559,7 +591,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 ay += 32;
 
                 // ── Fixed Stamina checkbox (column A, below Spawn Shield) ──
-                bool fixedStamClick = drawCheckbox(mouse, mouseClicked, sliderX, ay, state.active_config.fixed_stamina, "Fixed Stamina (no random roll)");
+                bool fixedStamClick = drawCheckbox(mouse, scrollClick, sliderX, ay, state.active_config.fixed_stamina, "Fixed Stamina (no random roll)");
                 if (fixedStamClick) {
                     state.active_config.fixed_stamina = !state.active_config.fixed_stamina;
                 }
@@ -570,22 +602,23 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
                 // contentBottom was computed with baseY = 68 - customScroll already applied,
                 // so convert back to an absolute content height independent of current scroll.
-                float contentHeight = contentBottom + customScroll - 68.0f;
+                float contentHeight = contentBottom + customScroll - scrollArea.y;
                 float maxScroll = std::max(0.0f, contentHeight - scrollArea.height);
                 customScroll = std::max(0.0f, std::min(customScroll, maxScroll));
                 customScrollMaxCache = maxScroll;
                 if (maxScroll > 0.0f) {
                     float barH = scrollArea.height * (scrollArea.height / contentHeight);
                     float barY = scrollArea.y + (customScroll / maxScroll) * (scrollArea.height - barH);
-                    DrawRectangle((int)(scrollArea.x + scrollArea.width - 6), (int)barY, 5, (int)barH, LIGHTGRAY);
+                    DrawRectangle((int)(scrollArea.x + scrollArea.width - 6), (int)barY, 5, (int)barH, olive);
                 }
 
                 // ── Fixed controls below the scroll area (always visible) ──
-                float fixedY = scrollArea.y + scrollArea.height + 10.0f;
+                float fixedY = scrollArea.y + scrollArea.height + 12.0f;
 
                 // Custom Map checkbox + Open Editor button
                 static int savedManualCount[6] = {-1,-1,-1,-1,-1,-1}; // -1 = chưa lưu lần nào
                 static bool customMapEverInitialized = false;
+                if(presetApplied)customMapEverInitialized=false;
                 auto syncCountsFromSpawns = [&]() {
                     int c[6] = {0,0,0,0,0,0};
                     for (const auto& zs : state.active_config.custom_zombie_spawns) {
@@ -606,7 +639,7 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     state.active_config.count_corruptor  = c[5];
                 };
 
-                bool customMapClick = drawCheckbox(mouse, mouseClicked, sliderX, fixedY, state.active_config.custom_map_mode, "Use Custom Map");
+                bool customMapClick = drawCheckbox(mouse, hubClick, sliderX, fixedY, state.active_config.custom_map_mode, "Use Custom Map");
                 if (customMapClick) {
                     bool wasOn = state.active_config.custom_map_mode;
                     state.active_config.custom_map_mode = !wasOn;
@@ -647,18 +680,17 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 }
                 if (state.active_config.custom_map_mode) {
                     Rectangle editorBtn = { sliderX + 230, fixedY - 3, 200, 28 };
-                    DrawRectangleRec(editorBtn, Color{140,90,20,255});
-                    drawCenteredText("Open Map Editor", editorBtn, 14, WHITE);
-                    if (mouseClicked && CheckCollisionPointRec(mouse, editorBtn)) {
+                    hubButton(editorBtn,"Open Map Editor",amber);
+                    if (hubClick && CheckCollisionPointRec(mouse, editorBtn)) {
                         state.current_scene = GameScene::MapEditor;
                     }
                 }
 
-                Rectangle launchBtn = { sliderX, fixedY + 33, sliderW, 26 };
-                DrawRectangleRec(launchBtn, overflow ? Color{80,80,80,255} : Color{15,110,15,255});
-                drawCenteredText(overflow ? "TOO MANY ZOMBIES" : "LAUNCH CUSTOM GAME", launchBtn, 16, WHITE);
-                if (!overflow && mouseClicked && CheckCollisionPointRec(mouse, launchBtn)) {
-                    state.init_game();
+                Rectangle launchBtn = { sliderX, fixedY + 33, sliderW, 34 };
+                hubButton(launchBtn,overflow?"TOO MANY ZOMBIES":"LAUNCH GAME",olive,!overflow,true);
+                if (!overflow && hubClick && CheckCollisionPointRec(mouse, launchBtn)) {
+                    survivalWave=0;survivalKills=0;waveKills=0;waveKillsCounted=false;endMusicPlayed=false;
+                    summaryTurn=0;showHistory=false;state.init_game();
                     centerViewOnHuman();
                     state.current_scene = GameScene::Playing;
                     AudioManager::getInstance().playMusic("battle");
@@ -666,146 +698,21 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
                 // ── File Browser popups (Save / Load .zom) ──
     #ifndef __EMSCRIPTEN__
-                auto drawFileBrowser = [&](FileBrowser& fb, const char* title) {
-                    if (!fb.is_open) return;
-                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
-                    Rectangle box = { GetScreenWidth()/2.0f - 280, GetScreenHeight()/2.0f - 220, 560, 440 };
-                    DrawRectangleRec(box, Color{35, 36, 40, 255});
-                    DrawRectangleLinesEx(box, 2, Color{100, 100, 100, 255});
-                    DrawText(title, (int)box.x + 15, (int)box.y + 12, 18, Color{230,210,100,255});
-
-                    Rectangle upBtn = { box.x + 15, box.y + 40, 50, 26 };
-                    DrawRectangleRec(upBtn, Color{70,70,70,255});
-                    drawCenteredText("Up", upBtn, 14, WHITE);
-                    DrawText(fb.current_dir.c_str(), (int)(box.x + 75), (int)box.y + 46, 13, Color{130,210,255,255});
-
-                    if (!fb.error_msg.empty()) {
-                        DrawText(fb.error_msg.c_str(), (int)box.x + 15, (int)box.y + 70, 13, Color{255,90,90,255});
-                    }
-
-                    float listY = box.y + 92;
-                    float listH = (fb.mode == FileBrowser::Mode::Save) ? 240.0f : 280.0f;
-                    Rectangle listBox = { box.x + 15, listY, box.width - 30, listH };
-                    DrawRectangleRec(listBox, Color{18,18,20,255});
-
-                    static float browserScroll = 0.0f;
-                    if (CheckCollisionPointRec(mouse, listBox)) browserScroll -= GetMouseWheelMove() * 20.0f;
-                    float rowH = 22.0f;
-                    float contentH = fb.entries.size() * rowH;
-                    float maxScroll = std::max(0.0f, contentH - listBox.height);
-                    browserScroll = std::max(0.0f, std::min(browserScroll, maxScroll));
-
-                    BeginScissorMode((int)listBox.x, (int)listBox.y, (int)listBox.width, (int)listBox.height);
-                    for (size_t i = 0; i < fb.entries.size(); ++i) {
-                        float ry = listBox.y + i * rowH - browserScroll;
-                        if (ry < listBox.y - rowH || ry > listBox.y + listBox.height) continue;
-                        Rectangle rowRect = { listBox.x, ry, listBox.width, rowH };
-                        bool hovered = CheckCollisionPointRec(mouse, rowRect);
-                        if (hovered) DrawRectangleRec(rowRect, Color{50,50,55,255});
-                        std::string label = (fb.entries[i].is_dir ? "[DIR] " : "       ") + fb.entries[i].name;
-                        Color col = fb.entries[i].is_dir ? Color{255,210,90,255} : RAYWHITE;
-                        DrawText(label.c_str(), (int)listBox.x + 5, (int)ry + 3, 14, col);
-                        if (mouseClicked && hovered) {
-                            if (fb.entries[i].is_dir) {
-                                if (fb.entries[i].name == "..") {
-                                    fb.navigate(fs::path(fb.current_dir).parent_path().string());
-                                } else {
-                                    fb.navigate((fs::path(fb.current_dir) / fb.entries[i].name).string());
-                                }
-                            } else {
-                                fb.selected_path = (fs::path(fb.current_dir) / fb.entries[i].name).string();
-                                strncpy(fb.filename_buf, fb.entries[i].name.c_str(), sizeof(fb.filename_buf) - 1);
-                            }
-                        }
-                    }
-                    EndScissorMode();
-
-                    float belowListY = listY + listH + 10;
-                    if (fb.mode == FileBrowser::Mode::Save) {
-                        DrawText("File name:", (int)box.x + 15, (int)belowListY, 14, RAYWHITE);
-                        Rectangle nameBox = { box.x + 110, belowListY - 4, box.width - 125, 26 };
-                        DrawRectangleRec(nameBox, Color{20,20,22,255});
-                        DrawRectangleLinesEx(nameBox, 1, Color{90,90,90,255});
-                        DrawText(fb.filename_buf, (int)nameBox.x + 5, (int)nameBox.y + 5, 14, RAYWHITE);
-                        int ch = GetCharPressed();
-                        while (ch > 0) {
-                            size_t len = strlen(fb.filename_buf);
-                            if (ch >= 32 && ch <= 125 && len < sizeof(fb.filename_buf) - 1) {
-                                fb.filename_buf[len] = (char)ch;
-                                fb.filename_buf[len + 1] = '\0';
-                            }
-                            ch = GetCharPressed();
-                        }
-                        if (IsKeyPressed(KEY_BACKSPACE)) {
-                            size_t len = strlen(fb.filename_buf);
-                            if (len > 0) fb.filename_buf[len - 1] = '\0';
-                        }
-                    } else if (!fb.selected_path.empty()) {
-                        DrawText(("Selected: " + fs::path(fb.selected_path).filename().string()).c_str(),
-                                 (int)box.x + 15, (int)belowListY, 14, Color{100,255,140,255});
-                    }
-
-                    Rectangle confirmBtn = { box.x + box.width - 260, box.y + box.height - 45, 120, 34 };
-                    Rectangle cancelBtn  = { box.x + box.width - 130, box.y + box.height - 45, 120, 34 };
-                    bool isSave = (fb.mode == FileBrowser::Mode::Save);
-                    DrawRectangleRec(confirmBtn, isSave ? Color{20,120,20,255} : Color{20,90,150,255});
-                    drawCenteredText(isSave ? "Save" : "Open", confirmBtn, 15, WHITE);
-                    DrawRectangleRec(cancelBtn, Color{70,70,70,255});
-                    drawCenteredText("Cancel", cancelBtn, 15, WHITE);
-
-                    if (mouseClicked && CheckCollisionPointRec(mouse, upBtn)) {
-                        fb.navigate(fs::path(fb.current_dir).parent_path().string());
-                    }
-                    if (mouseClicked && CheckCollisionPointRec(mouse, cancelBtn)) {
-                        fb.is_open = false;
-                    }
-                    if (mouseClicked && CheckCollisionPointRec(mouse, confirmBtn)) {
-                        if (isSave) {
-                            std::string fname = fb.filename_buf;
-                            if (!fname.empty()) {
-                                if (fname.size() < 4 || fname.substr(fname.size() - 4) != ".zom") fname += ".zom";
-                                std::string path = (fs::path(fb.current_dir) / fname).string();
-                                bool ok = state.export_challenge_file(path);
-                                ioMessage = ok ? ("Exported to " + fname) : "Export failed!";
-                                ioMessageTimer = 3.0f;
-                                fb.is_open = false;
-                            }
-                        } else if (!fb.selected_path.empty()) {
-                            // Analyse before importing — always show compatibility info
-                            GameState::ImportResult analysis = state.analyze_challenge_file(fb.selected_path);
-                            if (!analysis.file_opened) {
-                                ioMessage = "Import failed: cannot open file.";
-                                ioMessageTimer = 3.0f;
-                                fb.is_open = false;
-                            } else {
-                                // Always show the compatibility popup so the player
-                                // explicitly confirms before any import takes effect.
-                                pendingImportPath = fb.selected_path;
-                                pendingImportAnalysis = analysis;
-                                importWarnScroll = 0.0f;
-                                showImportWarnPopup = true;
-                                importWarnJustOpened = true;  // skip this frame's click
-                                fb.is_open = false;
-                            }
-                        }
-                    }
-                };
-
                 drawFileBrowser(saveBrowser, "Save Challenge File (.zom)");
                 drawFileBrowser(loadBrowser, "Load Challenge File (.zom)");
 
                 if (showConfirmExitGame) {
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle popup = { GetScreenWidth()/2.0f - 240, GetScreenHeight()/2.0f - 90, 480, 180 };
-                    DrawRectangleRec(popup, Color{35, 36, 40, 255});
-                    DrawRectangleLinesEx(popup, 2, Color{100, 100, 100, 255});
+                    DrawRectangleRec(popup, Color{25,31,27,255});
+                    DrawRectangleLinesEx(popup, 2, Color{67,78,59,255}); DrawRectangle(int(popup.x),int(popup.y),int(popup.width),3,Color{158,174,113,255});
                     DrawText("Are you sure you want to quit the game?", (int)popup.x + 20, (int)popup.y + 30, 16, RAYWHITE);
 
                     Rectangle yesBtn = { popup.x + 40,  popup.y + 110, 180, 40 };
                     Rectangle noBtn  = { popup.x + 260, popup.y + 110, 180, 40 };
-                    DrawRectangleRec(yesBtn, Color{160, 20, 20, 255});
+                    DrawRectangleRec(yesBtn, Color{34,42,34,255}); DrawRectangleLinesEx(yesBtn,1,Color{67,78,59,255});
                     drawCenteredText("Yes, Quit Game", yesBtn, 16, WHITE);
-                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{34,42,34,255}); DrawRectangleLinesEx(noBtn,1,Color{67,78,59,255});
                     drawCenteredText("Cancel", noBtn, 16, WHITE);
 
     #ifndef __EMSCRIPTEN__
@@ -830,8 +737,8 @@ void RaylibApp::mainMenu(float dtSeconds) {
                         GetScreenHeight() / 2.0f - PH / 2.0f,
                         PW, PH
                     };
-                    DrawRectangleRec(popup, Color{28, 29, 32, 255});
-                    DrawRectangleLinesEx(popup, 2, Color{200, 160, 40, 255});
+                    DrawRectangleRec(popup, Color{25,31,27,255});
+                    DrawRectangleLinesEx(popup, 2, Color{67,78,59,255}); DrawRectangle(int(popup.x),int(popup.y),int(popup.width),3,Color{158,174,113,255});
 
                     // ── Title ────────────────────────────────────────────────────
                     DrawText("Import Compatibility Check",
@@ -989,9 +896,9 @@ void RaylibApp::mainMenu(float dtSeconds) {
                     // ── Buttons ──────────────────────────────────────────────────
                     Rectangle yesBtn = { popup.x + 50,            popup.y + PH - 50, 220, 36 };
                     Rectangle noBtn  = { popup.x + PW - 50 - 220, popup.y + PH - 50, 220, 36 };
-                    DrawRectangleRec(yesBtn, Color{140, 90, 15, 255});
+                    DrawRectangleRec(yesBtn, Color{34,42,34,255}); DrawRectangleLinesEx(yesBtn,1,Color{67,78,59,255});
                     drawCenteredText("Yes, Import Anyway", yesBtn, 15, WHITE);
-                    DrawRectangleRec(noBtn, Color{60, 60, 60, 255});
+                    DrawRectangleRec(noBtn, Color{34,42,34,255}); DrawRectangleLinesEx(noBtn,1,Color{67,78,59,255});
                     drawCenteredText("Cancel", noBtn, 15, WHITE);
 
                     if (importWarnJustOpened) {
@@ -1021,16 +928,26 @@ void RaylibApp::mainMenu(float dtSeconds) {
                 if (showCredits) {
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
                     Rectangle cpopup = { GetScreenWidth()/2.0f - 260, GetScreenHeight()/2.0f - 140, 520, 280 };
-                    DrawRectangleRec(cpopup, Color{35, 36, 40, 255});
-                    DrawRectangleLinesEx(cpopup, 2, Color{100, 100, 100, 255});
+                    DrawRectangleRec(cpopup, Color{25,31,27,255});
+                    DrawRectangleLinesEx(cpopup, 2, Color{67,78,59,255}); DrawRectangle(int(cpopup.x),int(cpopup.y),int(cpopup.width),3,Color{158,174,113,255});
                     DrawText("CREDITS", (int)cpopup.x + 20, (int)cpopup.y + 15, 22, Color{230,210,100,255});
 
                     DrawText("Created by: Phan Anh Luan", (int)cpopup.x + 20, (int)cpopup.y + 60, 18, Color{255,220,90,255});
                     DrawText("Music: Kevin MacLeod (incompetech.com) - CC BY 4.0", (int)cpopup.x + 20, (int)cpopup.y + 90, 15, Color{180,180,180,255});
                     DrawText(TextFormat("Version: %s", GameConstants::GAME_VERSION), (int)cpopup.x + 20, (int)cpopup.y + 115, 15, Color{150,150,150,255});
 
+                    DrawText("Game license: GNU AGPL v3", (int)cpopup.x + 20, (int)cpopup.y + 140, 15, Color{180,180,180,255});
+                    const char* repo = "https://github.com/Luanium/ZomChess";
+                    Rectangle repoLink = {cpopup.x + 20, cpopup.y + 165, (float)MeasureText(repo, 15), 20};
+                    bool repoHover = CheckCollisionPointRec(mouse, repoLink);
+                    DrawText(repo, (int)repoLink.x, (int)repoLink.y, 15, repoHover ? WHITE : SKYBLUE);
+                    if (mouseClicked && repoHover) {
+                        OpenURL(repo);
+                        suppressNextClick = true;
+                    }
+
                     Rectangle closeBtn = { cpopup.x + cpopup.width/2 - 80, cpopup.y + cpopup.height - 55, 160, 38 };
-                    DrawRectangleRec(closeBtn, Color{140, 30, 30, 255});
+                    DrawRectangleRec(closeBtn, Color{34,42,34,255}); DrawRectangleLinesEx(closeBtn,1,Color{67,78,59,255});
                     drawCenteredText("Close", closeBtn, 16, WHITE);
                     if (mouseClicked && CheckCollisionPointRec(mouse, closeBtn)) {
                         showCredits = false;
@@ -1040,3 +957,140 @@ void RaylibApp::mainMenu(float dtSeconds) {
 
                 EndDrawing();
 }
+
+#ifndef __EMSCRIPTEN__
+void RaylibApp::drawFileBrowser(FileBrowser& fb, const char* title) {
+                    if (!fb.is_open) return;
+                    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Color{0, 0, 0, 150});
+                    Rectangle box = { GetScreenWidth()/2.0f - 280, GetScreenHeight()/2.0f - 220, 560, 440 };
+                    DrawRectangleRec(box, Color{25,31,27,255});
+                    DrawRectangleLinesEx(box,2,Color{67,78,59,255}); DrawRectangle(int(box.x),int(box.y),int(box.width),3,Color{158,174,113,255});
+                    DrawText(title, (int)box.x + 15, (int)box.y + 12, 18, Color{230,210,100,255});
+
+                    Rectangle upBtn = { box.x + 15, box.y + 40, 50, 26 };
+                    DrawRectangleRec(upBtn, Color{34,42,34,255}); DrawRectangleLinesEx(upBtn,1,Color{67,78,59,255});
+                    drawCenteredText("Up", upBtn, 14, WHITE);
+                    DrawText(fb.current_dir.c_str(), (int)(box.x + 75), (int)box.y + 46, 13, Color{130,210,255,255});
+
+                    if (!fb.error_msg.empty()) {
+                        DrawText(fb.error_msg.c_str(), (int)box.x + 15, (int)box.y + 70, 13, Color{255,90,90,255});
+                    }
+
+                    float listY = box.y + 92;
+                    float listH = (fb.mode == FileBrowser::Mode::Save) ? 240.0f : 280.0f;
+                    Rectangle listBox = { box.x + 15, listY, box.width - 30, listH };
+                    DrawRectangleRec(listBox, Color{20,26,22,255});
+
+                    static float browserScroll = 0.0f;
+                    if (CheckCollisionPointRec(mouse, listBox)) browserScroll -= GetMouseWheelMove() * 20.0f;
+                    float rowH = 22.0f;
+                    float contentH = fb.entries.size() * rowH;
+                    float maxScroll = std::max(0.0f, contentH - listBox.height);
+                    browserScroll = std::max(0.0f, std::min(browserScroll, maxScroll));
+
+                    BeginScissorMode((int)listBox.x, (int)listBox.y, (int)listBox.width, (int)listBox.height);
+                    for (size_t i = 0; i < fb.entries.size(); ++i) {
+                        float ry = listBox.y + i * rowH - browserScroll;
+                        if (ry < listBox.y - rowH || ry > listBox.y + listBox.height) continue;
+                        Rectangle rowRect = { listBox.x, ry, listBox.width, rowH };
+                        bool hovered = CheckCollisionPointRec(mouse, rowRect);
+                        if (hovered) DrawRectangleRec(rowRect, Color{59,69,47,255});
+                        std::string label = (fb.entries[i].is_dir ? "[DIR] " : "       ") + fb.entries[i].name;
+                        Color col = fb.entries[i].is_dir ? Color{255,210,90,255} : RAYWHITE;
+                        DrawText(label.c_str(), (int)listBox.x + 5, (int)ry + 3, 14, col);
+                        if (mouseClicked && hovered && CheckCollisionPointRec(mouse,listBox)) {
+                            if (fb.entries[i].is_dir) {
+                                if (fb.entries[i].name == "..") {
+                                    fb.navigate(fs::path(fb.current_dir).parent_path().string());
+                                } else {
+                                    fb.navigate((fs::path(fb.current_dir) / fb.entries[i].name).string());
+                                }
+                                browserScroll=0;
+                                break;
+                            } else {
+                                fb.selected_path = (fs::path(fb.current_dir) / fb.entries[i].name).string();
+                                strncpy(fb.filename_buf, fb.entries[i].name.c_str(), sizeof(fb.filename_buf) - 1);
+                            }
+                        }
+                    }
+                    EndScissorMode();
+
+                    float belowListY = listY + listH + 10;
+                    if (fb.mode == FileBrowser::Mode::Save) {
+                        DrawText("File name:", (int)box.x + 15, (int)belowListY, 14, RAYWHITE);
+                        Rectangle nameBox = { box.x + 110, belowListY - 4, box.width - 125, 26 };
+                        DrawRectangleRec(nameBox, Color{20,20,22,255});
+                        DrawRectangleLinesEx(nameBox, 1, Color{90,90,90,255});
+                        DrawText(fb.filename_buf, (int)nameBox.x + 5, (int)nameBox.y + 5, 14, RAYWHITE);
+                        int ch = GetCharPressed();
+                        while (ch > 0) {
+                            size_t len = strlen(fb.filename_buf);
+                            if (ch >= 32 && ch <= 125 && len < sizeof(fb.filename_buf) - 1) {
+                                fb.filename_buf[len] = (char)ch;
+                                fb.filename_buf[len + 1] = '\0';
+                            }
+                            ch = GetCharPressed();
+                        }
+                        if (IsKeyPressed(KEY_BACKSPACE)) {
+                            size_t len = strlen(fb.filename_buf);
+                            if (len > 0) fb.filename_buf[len - 1] = '\0';
+                        }
+                    } else if (!fb.selected_path.empty()) {
+                        DrawText(("Selected: " + fs::path(fb.selected_path).filename().string()).c_str(),
+                                 (int)box.x + 15, (int)belowListY, 14, Color{100,255,140,255});
+                    }
+
+                    Rectangle confirmBtn = { box.x + box.width - 260, box.y + box.height - 45, 120, 34 };
+                    Rectangle cancelBtn  = { box.x + box.width - 130, box.y + box.height - 45, 120, 34 };
+                    bool isSave = (fb.mode == FileBrowser::Mode::Save);
+                    DrawRectangleRec(confirmBtn, Color{59,69,47,255});
+                    drawCenteredText(isSave ? "Save" : "Open", confirmBtn, 15, WHITE);
+                    DrawRectangleRec(cancelBtn, Color{34,42,34,255}); DrawRectangleLinesEx(cancelBtn,1,Color{67,78,59,255});
+                    drawCenteredText("Cancel", cancelBtn, 15, WHITE);
+
+                    if (mouseClicked && CheckCollisionPointRec(mouse, upBtn)) {
+                        fb.navigate(fs::path(fb.current_dir).parent_path().string());
+                    }
+                    if (mouseClicked && CheckCollisionPointRec(mouse, cancelBtn)) {
+                        fb.is_open = false;
+                    }
+                    if (mouseClicked && CheckCollisionPointRec(mouse, confirmBtn)) {
+                        if (isSave) {
+                            std::string fname = fb.filename_buf;
+                            if (!fname.empty()) {
+                                if (fname.size() < 4 || fname.substr(fname.size() - 4) != ".zom") fname += ".zom";
+                                std::string path = (fs::path(fb.current_dir) / fname).string();
+                                if(fs::exists(path) && fb.error_msg != "File exists. Press Save again to overwrite: "+path){
+                                    fb.selected_path=path;
+                                    fb.error_msg="File exists. Press Save again to overwrite: "+path;
+                                    return;
+                                }
+                                bool ok = state.export_challenge_file(path);
+                                if(state.current_scene==GameScene::Playing)
+                                    state.add_log(ok?"Exported: "+path:"Export failed.",ImVec4(.6f,.9f,1,1));
+                                if(!ok){fb.error_msg="Cannot write file.";return;}
+                                ioMessage = ok ? ("Exported to " + fname) : "Export failed!";
+                                ioMessageTimer = 3.0f;
+                                fb.is_open = false;
+                            }
+                        } else if (!fb.selected_path.empty()) {
+                            // Analyse before importing — always show compatibility info
+                            GameState::ImportResult analysis = state.analyze_challenge_file(fb.selected_path);
+                            if (!analysis.file_opened) {
+                                ioMessage = "Import failed: cannot open file.";
+                                ioMessageTimer = 3.0f;
+                                fb.is_open = false;
+                            } else {
+                                // Always show the compatibility popup so the player
+                                // explicitly confirms before any import takes effect.
+                                pendingImportPath = fb.selected_path;
+                                pendingImportAnalysis = analysis;
+                                importWarnScroll = 0.0f;
+                                showImportWarnPopup = true;
+                                importWarnJustOpened = true;  // skip this frame's click
+                                fb.is_open = false;
+                            }
+                        }
+                    }
+                }
+#endif

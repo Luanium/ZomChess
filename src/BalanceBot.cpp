@@ -14,7 +14,7 @@
 
 namespace {
 using namespace GameConstants;
-constexpr const char* difficulties[]={"easy","medium","hard","unfair"};
+constexpr const char* difficulties[]={"easy","normal","hard","nightmare","unfair"};
 enum class Action { Move,Knife,Pistol,Shotgun,Grenade,Molotov,Mine,Warp,IcePick,EndTurn,Count };
 constexpr size_t Actions=static_cast<size_t>(Action::Count);
 constexpr const char* actionNames[]={"move","knife","pistol","shotgun","grenade","molotov","mine","warp","ice_pick","end_turn"};
@@ -209,17 +209,18 @@ void csvRow(std::ostream& out,const Record& r){
 int runBalanceBot(int argc,char** argv){
     int games=Bot::DEFAULT_GAMES;unsigned seed=Bot::DEFAULT_SEED;std::string mode="all";
     if((argc>2&&!parse(argv[2],games))||(argc>3&&!parse(argv[3],seed))||games<1||argc>6){
-        std::cerr<<"Usage: ZomChess --bot [games-per-difficulty] [seed] [easy|medium|hard|unfair|all] [csv-path]\n";return 2;
+        std::cerr<<"Usage: ZomChess --bot [games-per-difficulty] [seed] [easy|normal|hard|nightmare|unfair|all] [csv-path]\n";return 2;
     }
     if(argc>4)mode=argv[4];int selected=-1;
-    for(int i=0;i<4;++i)if(mode==difficulties[i])selected=i;
+    if(mode=="medium")mode="normal";
+    for(int i=0;i<5;++i)if(mode==difficulties[i])selected=i;
     if(mode!="all"&&selected<0){std::cerr<<"Unknown difficulty\n";return 2;}
     const char* path=argc>5?argv[5]:"balance_results.csv";
     std::ofstream out(path);
     if(!out){std::cerr<<"Cannot open CSV: "<<path<<'\n';return 2;}
     AudioManager::getInstance().setSoundVolume(0); // no audio device/window in batch mode
     header(out);
-    for(int d=0;d<4;++d){
+    for(int d=0;d<5;++d){
         if(selected>=0&&selected!=d)continue;
         int wins=0,deaths=0,timeouts=0,aborted=0;long long turns=0,hp=0,kills=0,forecasts=0,correct=0;
         std::array<long long,Actions> actionTotals{};

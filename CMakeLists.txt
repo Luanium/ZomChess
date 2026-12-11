@@ -56,6 +56,7 @@ add_custom_command(
         "${ASSET_DIR}/music/victory_theme.ogg"
         "${ASSET_DIR}/music/defeat_theme_fixed.ogg"
         "${ASSET_DIR}/fonts/NotoSans-Bold.ttf"
+        "${ASSET_DIR}/icons/zomchess.png"
         "${ASSET_DIR}/guide.txt"
     VERBATIM
     COMMENT "Embedding immutable ZomChess assets"
@@ -74,6 +75,9 @@ add_library(zomchess_core STATIC ${ZOMCHESS_CORE_SOURCES})
 target_include_directories(zomchess_core PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(zomchess_core PUBLIC RAYLIB_BUILD)
 add_executable(ZomChess ${ZOMCHESS_FRONTEND_SOURCES} "${EMBEDDED_SOURCE}" "${EMBEDDED_GUIDE}")
+if(WIN32)
+    target_sources(ZomChess PRIVATE src/ZomChess.rc)
+endif()
 target_include_directories(ZomChess PRIVATE "${GENERATED_DIR}")
 target_link_libraries(ZomChess PRIVATE zomchess_core)
 add_dependencies(ZomChess zomchess_assets)

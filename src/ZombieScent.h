@@ -37,18 +37,19 @@ class ScentField {
     Position source_{-1,-1};
     std::vector<unsigned char> walls_;
     std::vector<double> levels_;
+    std::vector<Position> baitSources_;
 public:
     void reset(){width_=height_=0;source_={-1,-1};walls_.clear();levels_.clear();}
-    void refresh(const std::vector<std::vector<Terrain>>& grid,int width,int height,Position source){
+    void refresh(const std::vector<std::vector<Terrain>>& grid,int width,int height,Position source,const std::vector<Position>& baits={}){
         if(width<=0||height<=0)return;
         const auto key=[height](int x,int y){return x*height+y;};
-        bool changed=width!=width_||height!=height_||source!=source_;
+        bool changed=width!=width_||height!=height_||source!=source_||baits!=baitSources_;
         if(!changed){
             for(int x=0;x<width&&!changed;++x)for(int y=0;y<height;++y)
                 if(walls_[key(x,y)]!=(grid[x][y]==Terrain::Wall)){changed=true;break;}
         }
         if(!changed)return;
-        width_=width;height_=height;source_=source;
+        width_=width;height_=height;source_=source; baitSources_=baits;
         const auto n=static_cast<size_t>(width)*height;
         walls_.resize(n);levels_.assign(n,0);
         for(int x=0;x<width;++x)for(int y=0;y<height;++y)walls_[key(x,y)]=grid[x][y]==Terrain::Wall;
@@ -62,6 +63,7 @@ public:
         for(int step=0;step<GameConstants::Scent::DIFFUSION_BASE_ITERATIONS+GameConstants::Scent::DIFFUSION_ITERATIONS_PER_DIMENSION*(width+height);++step){
             for(int x=0;x<width;++x)for(int y=0;y<height;++y){
                 const int k=key(x,y);
+                if(std::find(baits.begin(),baits.end(),Position{x,y})!=baits.end()){next[k]=GameConstants::Weapons::BAIT_SCENT;continue;}
                 if(k==origin){next[k]=1;continue;}
                 double flux=0;
                 for(const auto& d:dirs){

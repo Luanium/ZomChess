@@ -58,6 +58,16 @@ void RaylibApp::renderEffects() {
         EndScissorMode();
     }
 
+    BeginScissorMode(int(boardOffset),int(boardOffset),int(dim),int(dim));
+    for(const auto& f:state.bait_flights){
+        float u=std::clamp(f.age/GameState::BAIT_FLIGHT_TIME,0.f,1.f);
+        float x=boardOffset+(f.from.x+.5f-viewX+(f.to.x-f.from.x)*u)*cellSize;
+        float y=boardOffset+(f.from.y+.5f-viewY+(f.to.y-f.from.y)*u)*cellSize;
+        float h=4*u*(1-u)*std::clamp(std::hypot(float(f.to.x-f.from.x),float(f.to.y-f.from.y))*10.f,18.f,55.f);
+        DrawEllipse(int(x),int(y),8,3,Color{8,10,16,130});
+        boardArt.draw(art::Sprite::Bait,{x-13,y-h-13,26,26},0,WHITE,u*360);
+    }
+    EndScissorMode();
     if (state.active_fx.type != FXType::None) {
         float progress = state.active_fx.timer / state.active_fx.max_duration;
         unsigned char alpha = (unsigned char)(progress * 255);
@@ -141,75 +151,46 @@ void RaylibApp::renderEffects() {
                 boardArt.burst({bx*cellSize+boardOffset+cellSize/2,by*cellSize+boardOffset+cellSize/2},1-progress,boardArt.palette().flame,art::visualHash(p.x,p.y),16);
             }
         } else if (state.active_fx.type == FXType::Lightning) {
-            for (const auto& p : state.active_fx.blast_cells) {
-                int bx = p.x - viewX, by = p.y - viewY;
-                if (bx < 0 || bx >= VIEW_CELLS || by < 0 || by >= VIEW_CELLS) continue;
-                DrawRectangle((int)(bx * cellSize + boardOffset + 2), (int)(by * cellSize + boardOffset + 2),
-                              (int)(cellSize - 4), (int)(cellSize - 4), Color{80, 220, 255, (unsigned char)(progress * 130)});
-            }
-            // Draw all lightning bolts simultaneously
-            for (size_t si = 0; si < state.active_fx.lightning_strikes.size(); ++si) {
-                const Position& strike = state.active_fx.lightning_strikes[si];
-                int clx = strike.x - viewX, cly = strike.y - viewY;
-                if (clx < 0 || clx >= VIEW_CELLS || cly < 0 || cly >= VIEW_CELLS) continue;
-
-                float targetX = clx * cellSize + boardOffset + cellSize / 2.0f;
-                float targetY = cly * cellSize + boardOffset + cellSize / 2.0f;
-                float startY = boardOffset;
-
-                // Deterministic noise from the per-strike seed — shape never changes during the strike
-                unsigned int seed = (si < state.active_fx.lightning_seeds.size())
-                    ? (unsigned int)state.active_fx.lightning_seeds[si]
-                    : (unsigned int)state.active_fx.lightning_seed;
-                auto noiseAt = [&](int a, int b) -> float {
-                    unsigned int h = seed * 2654435761u + a * 73856093u + b * 19349663u;
-                    h = (h ^ (h >> 13)) * 1274126177u;
-                    h ^= (h >> 16);
-                    return ((float)(h % 1000) / 1000.0f) * 2.0f - 1.0f; // -1..1
+            const float life=std::clamp(progress,0.f,1.f);
+            const float flash=std::pow(life,2.4f);
+            DrawRectangle(int(boardOffset),int(boardOffset),int(VIEW_CELLS*cellSize),int(VIEW_CELLS*cellSize),Color{175,205,255,(unsigned char)(flash*35)});
+            for(size_t si=0;si<state.active_fx.lightning_strikes.size();++si){
+                auto strike=state.active_fx.lightning_strikes[si];
+                float tx=boardOffset+(strike.x-viewX+.5f)*cellSize;
+                float ty=boardOffset+(strike.y-viewY+.5f)*cellSize;
+                if(tx<boardOffset||tx>boardOffset+VIEW_CELLS*cellSize||ty<boardOffset||ty>boardOffset+VIEW_CELLS*cellSize)continue;
+                unsigned seed=si<state.active_fx.lightning_seeds.size()?state.active_fx.lightning_seeds[si]:state.active_fx.lightning_seed;
+                auto noise=[&](unsigned k){unsigned h=seed^(k*2654435761u);h=(h^(h>>16))*2246822519u;h^=h>>13;return float(h%2001)/1000.f-1.f;};
+                constexpr int N=11;
+                std::array<Vector2,N+1> trunk{};
+                float top=boardOffset-cellSize*.65f;
+                trunk[0]={tx+noise(90)*cellSize*.7f,top};
+                for(int k=1;k<N;++k){
+                    float u=float(k)/N;
+                    trunk[k]={tx+noise(k)*cellSize*(.72f-.32f*u),top+(ty-top)*u};
+                }
+                trunk[N]={tx,ty};
+                auto segment=[&](Vector2 a,Vector2 b,float w,float strength){
+                    DrawLineEx(a,b,w+8.f,Color{75,102,255,(unsigned char)(flash*strength*42)});
+                    DrawLineEx(a,b,w+3.f,Color{114,183,255,(unsigned char)(life*strength*130)});
+                    DrawLineEx(a,b,w,Color{235,250,255,(unsigned char)(life*strength*255)});
                 };
-
-                // Fade: bright flash at strike start, fading out with progress
-                unsigned char boltA = (unsigned char)(alpha);
-
-                // Main zigzag trunk: sharp broken segments, fixed shape
-                constexpr int segments = 6;
-                std::array<Vector2, segments + 1> trunk{};
-                trunk[0] = {targetX, startY};
-                for (int i = 1; i < segments; ++i) {
-                    float py = startY + (targetY - startY) * ((float)i / segments);
-                    float maxDrift = 26.0f * (1.0f - (float)i / segments * 0.55f); // narrows toward strike
-                    float nx = noiseAt(i, 0);
-                    trunk[i] = {targetX + nx * maxDrift, py};
-                }
-                trunk[segments] = {targetX, targetY}; // exact sharp tip at cell center
-
-                // Draw trunk: thick+branching near top, sharp thin near bottom
-                for (size_t i = 0; i + 1 < trunk.size(); ++i) {
-                    float segT = (float)i / (trunk.size() - 1);
-                    float thickness = 8.0f * (1.0f - segT) + 1.2f;
-                    DrawLineEx(trunk[i], trunk[i+1], thickness + 3.0f, Color{255, 225, 80, (unsigned char)(boltA * 0.45f)});
-                    DrawLineEx(trunk[i], trunk[i+1], thickness, Color{255, 250, 190, boltA});
-                }
-
-                // Root-like branches near the top (first 2-3 segments only)
-                int branchSegs = std::min(3, segments - 1);
-                for (int i = 0; i < branchSegs; ++i) {
-                    Vector2 base = trunk[i];
-                    float by2 = base.y + (trunk[i+1].y - base.y) * 0.5f;
-                    for (int side = -1; side <= 1; side += 2) {
-                        float bn = noiseAt(i + 10, side);
-                        float branchLen = 16.0f - i * 3.0f;
-                        Vector2 tip = { base.x + side * (10.0f + std::abs(bn) * 14.0f), by2 + branchLen * 0.5f };
-                        float bthick = 2.5f - i * 0.5f;
-                        DrawLineEx(base, tip, bthick + 2.0f, Color{255, 220, 70, (unsigned char)(boltA * 0.3f)});
-                        DrawLineEx(base, tip, bthick, Color{255, 245, 170, (unsigned char)(boltA * 0.8f)});
+                for(int k=0;k<N;++k)segment(trunk[k],trunk[k+1],3.7f-2.2f*k/N,1.f);
+                for(int k=2;k<N-1;k+=2){
+                    Vector2 a=trunk[k];float side=noise(k+40)>0?1.f:-1.f;
+                    for(int j=0;j<3;++j){
+                        Vector2 b{a.x+side*cellSize*(.22f+.16f*std::abs(noise(k*8+j))),a.y+cellSize*(.13f+.18f*std::abs(noise(k*8+j+100)))};
+                        segment(a,b,1.7f-.45f*j,.75f-.18f*j);a=b;
                     }
                 }
-
-                // Bright core flash at the exact strike point, strongest at start, fading with progress
-                float flashIntensity = progress; // progress already goes 1 -> 0 over lifetime
-                DrawCircle((int)targetX, (int)targetY, 5.0f, Color{255, 255, 225, (unsigned char)(255 * flashIntensity)});
-                DrawCircle((int)targetX, (int)targetY, 11.0f, Color{255, 225, 90, (unsigned char)(140 * flashIntensity)});
+                DrawCircleGradient(Vector2{tx,ty},cellSize*.65f,Color{220,245,255,(unsigned char)(flash*200)},Color{85,130,255,0});
+                for(int k=0;k<8;++k){
+                    float a=k*6.2831853f/8+noise(k+120)*.25f;
+                    float r=cellSize*(.18f+.65f*(1-life));
+                    Vector2 p{tx+std::cos(a)*r,ty+std::sin(a)*r};
+                    Vector2 q{p.x+std::cos(a)*cellSize*.16f,p.y+std::sin(a)*cellSize*.16f};
+                    segment(p,q,1.4f,.7f);
+                }
             }
         } else if (state.active_fx.type == FXType::DarkCloud) {
             DrawRectangle((int)boardOffset, (int)boardOffset, (int)(VIEW_CELLS * cellSize), (int)(VIEW_CELLS * cellSize),

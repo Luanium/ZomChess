@@ -10,6 +10,21 @@ void GameState::end_turn_with_banner() {
 
 void GameState::advance_frame(float dtSeconds, bool paused) {
     if (current_scene == GameScene::Playing) {
+        for(auto& f:bait_flights){
+            f.age+=dtSeconds;
+            if(f.age>=BAIT_FLIGHT_TIME && grid[f.to.x][f.to.y]!=Terrain::Fire &&
+                std::none_of(zombies.begin(),zombies.end(),[&](const auto& z){return z->hp>0&&z->pos==f.to;}))
+                baits.push_back(f.to);
+        }
+        std::erase_if(bait_flights,[](const auto& f){return f.age>=BAIT_FLIGHT_TIME;});
+        if (airstrike_flyover_remaining>0.f) {
+            using namespace GameConstants::Presentation;
+            airstrike_flyover_remaining=std::max(0.f,airstrike_flyover_remaining-dtSeconds);
+            if(airstrike_impact_pending && airstrike_flyover_remaining<=AIRSTRIKE_FLYOVER_SECONDS*(1.f-AIRSTRIKE_IMPACT_FRACTION)){
+                airstrike_impact_pending=false;
+                queue_explosion(airstrike_impact.x,airstrike_impact.y);
+            }
+        }
         if (turn_banner_fx.type != FXType::None) {
             turn_banner_fx.timer -= dtSeconds;
             if (turn_banner_fx.timer <= 0.0f) {
@@ -27,7 +42,7 @@ void GameState::advance_frame(float dtSeconds, bool paused) {
                 if (expired == FXType::WarpBolt && !pending_warp_damage_positions.empty()) {
                     for (const auto& p : pending_warp_damage_positions) {
                         if (human.hp > 0 && human.pos == p) {
-                            human.hp = std::max(0, human.hp - GameConstants::Weapons::WARP_RIFT_DAMAGE);
+                            { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Weapons::WARP_RIFT_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
                             floating_texts.push_back({p, -GameConstants::Weapons::WARP_RIFT_DAMAGE, 1.0f, 1.0f});
                             add_log(tr("[WARP] Human is shaken by the rift! -1 HP.",
                                                    "[WARP] Nguoi bi chan dong boi ho khong gian! -1 HP."),
@@ -36,7 +51,7 @@ void GameState::advance_frame(float dtSeconds, bool paused) {
                         for (size_t i = 0; i < zombies.size(); ++i) {
                             auto& z = zombies[i];
                             if (z->hp <= 0 || z->pos != p) continue;
-                            z->hp -= GameConstants::Weapons::WARP_RIFT_DAMAGE;
+                            { const int oldHp=z->hp; z->hp -= GameConstants::Weapons::WARP_RIFT_DAMAGE; if(oldHp>0 && z->hp<oldHp) sfx(z->hp<=0?"zombie_death":"zombie_hurt"); }
                             floating_texts.push_back({p, -GameConstants::Weapons::WARP_RIFT_DAMAGE, 1.0f, 1.0f});
                             add_log(tr("[WARP] " + z->name + " is shaken by the rift! -1 HP.",
                                                    "[WARP] " + z->name + " bi chan dong boi ho khong gian! -1 HP."),
@@ -101,7 +116,7 @@ void GameState::advance_frame(float dtSeconds, bool paused) {
             end_turn_with_banner();
         }
 
-        if (!paused) {
+        if (!paused && bait_flights.empty() && airstrike_flyover_remaining<=0.f) {
             update_zombie_logic(dtSeconds);
             update_environment_logic(dtSeconds);
         }

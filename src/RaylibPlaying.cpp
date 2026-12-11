@@ -7,9 +7,24 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <chrono>
 
 void RaylibApp::handlePlayingInput() {
-            bool onPanel = CheckCollisionPointRec(mouse, endTurnBtn) || CheckCollisionPointRec(mouse, moveBtn) ||
+            if(mouseClicked && !showGuide && !showConfirmReturnHub && !showConfirmExitGame &&
+               CheckCollisionPointRec(mouse,snapshotBtn) && state.can_export_snapshot()){
+                const auto stamp=std::chrono::system_clock::now().time_since_epoch().count();
+                const std::string name="ZomChess_turn"+std::to_string(state.current_turn)+"_"+std::to_string(stamp)+".zom";
+#ifndef __EMSCRIPTEN__
+                saveBrowser.open(FileBrowser::Mode::Save,name);
+                mouseClicked=false;
+                return;
+#else
+                const auto content=state.serialize_snapshot();
+                js_download_text(name.c_str(),content.c_str());
+                state.add_log("Snapshot downloaded.",ImVec4(.6f,.9f,1,1));
+#endif
+            }
+            bool onPanel = CheckCollisionPointRec(mouse,snapshotBtn) || CheckCollisionPointRec(mouse,baitBtn) || CheckCollisionPointRec(mouse,airstrikeBtn) || CheckCollisionPointRec(mouse,reflexBtn) || CheckCollisionPointRec(mouse, endTurnBtn) || CheckCollisionPointRec(mouse, moveBtn) ||
                    CheckCollisionPointRec(mouse, knifeBtn)   || CheckCollisionPointRec(mouse, pistolBtn) ||
                    CheckCollisionPointRec(mouse, shotgunBtn) || CheckCollisionPointRec(mouse, grenadeBtn) ||
                    CheckCollisionPointRec(mouse, molotovBtn) || CheckCollisionPointRec(mouse, mineBtn) ||
@@ -24,7 +39,7 @@ void RaylibApp::handlePlayingInput() {
                 !state.game_over && !state.game_won &&
                 !showGuide && !showConfirmReturnHub && !showConfirmExitGame &&
                 mouseClicked) {
-                if (CheckCollisionPointRec(mouse, guideBtn)) {
+                if (CheckCollisionPointRec(mouse,reflexBtn)) { state.reflex_enabled=!state.reflex_enabled; } else if (CheckCollisionPointRec(mouse, guideBtn)) {
                     showGuide = true;
                     guideScroll = 0.0f;
     #ifndef __EMSCRIPTEN__
@@ -45,7 +60,7 @@ void RaylibApp::handlePlayingInput() {
 
                 auto affordable = [&](InputMode mode){return state.human.stamina >= state.action_cost(mode);};
 
-                if (CheckCollisionPointRec(mouse, moveBtn) && affordable(InputMode::MoveMode)) {
+                if (CheckCollisionPointRec(mouse,baitBtn) && affordable(InputMode::TargetBait) && state.human.bait>0) {state.input_mode=InputMode::TargetBait;} else if (CheckCollisionPointRec(mouse,airstrikeBtn)) {state.call_airstrike();} else if (CheckCollisionPointRec(mouse, moveBtn) && affordable(InputMode::MoveMode)) {
                     state.input_mode = InputMode::MoveMode;
                 } else if (CheckCollisionPointRec(mouse, knifeBtn) && affordable(InputMode::TargetKnife)) {
                     state.input_mode = InputMode::TargetKnife;

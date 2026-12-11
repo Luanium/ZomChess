@@ -326,6 +326,7 @@ void RaylibApp::renderBoard() {
         switch(reveal.type){
             case LootType::HealthPotion:label=TextFormat("+%d HP",reveal.amount);break;
             case LootType::StaminaPotion:label=reveal.actor==VisualFX::HumanActor?TextFormat("ST %d",reveal.amount):"+1 TURN";break;
+            case LootType::Bait:label="+1 BAIT";break;
             case LootType::Junk:label="JUNK";break;
             default:label=TextFormat("+%d",reveal.amount);break;
         }
@@ -339,6 +340,68 @@ void RaylibApp::renderBoard() {
         boardArt.draw(art::loot(reveal.type),{bx+(bw-size)/2,by+2,size,size},int(t*3),fade(WHITE));
         DrawText(label,int(bx+(bw-labelW)/2),int(by+size+3),11,fade(color));
         if(t<.5f)boardArt.burst({x,y},t*2,color,art::visualHash(reveal.tile.x,reveal.tile.y,unsigned(reveal.type)),12);
+    }
+    if(state.airstrike_flyover_remaining>0.f){
+        const float t=1.f-state.airstrike_flyover_remaining/GameConstants::Presentation::AIRSTRIKE_FLYOVER_SECONDS;
+        using namespace GameConstants::Presentation;
+        const float scale=cellSize*.95f;
+        const float mx=state.width*.5f, my=state.height*.5f;
+        const float ax=state.airstrike_aim.x+.5f, ay=state.airstrike_aim.y+.5f;
+        float dx=ax-mx, dy=ay-my;
+        const float length=std::hypot(dx,dy);
+        if(length<.0001f){dx=1.f;dy=0.f;}else{dx/=length;dy/=length;}
+        // Intersect the radial line with the full map, not the camera viewport.
+        const float rx=std::abs(dx)>1e-6f?mx/std::abs(dx):1e9f;
+        const float ry=std::abs(dy)>1e-6f?my/std::abs(dy):1e9f;
+        const float extent=std::min(rx,ry)+3.5f;
+        const float aimDistance=length;
+        const float along=t<AIRSTRIKE_RELEASE_FRACTION
+            ? -extent+(aimDistance+extent)*t/AIRSTRIKE_RELEASE_FRACTION
+            : aimDistance+(extent-aimDistance)*(t-AIRSTRIKE_RELEASE_FRACTION)/(1.f-AIRSTRIKE_RELEASE_FRACTION);
+        const float cx=boardOffset+(mx+dx*along-viewX)*cellSize;
+        const float cy=boardOffset+(my+dy*along-viewY)*cellSize;
+        const float cs=dx, sn=dy;
+        auto point=[&](float x,float y){return Vector2{cx+scale*(x*cs-y*sn),cy+scale*(x*sn+y*cs)};};
+        // Top-down aircraft silhouette: swept wings, fuselage and tail.
+        auto tri=[&](Vector2 a,Vector2 b,Vector2 c,Color color){
+            if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>0.f)std::swap(b,c);
+            DrawTriangle(a,b,c,color);
+        };
+        auto quad=[&](Vector2 a,Vector2 b,Vector2 c,Vector2 d,Color color){
+            tri(a,b,c,color);tri(a,c,d,color);
+        };
+        for(int layer=2;layer>=0;--layer){
+            const float spread=1.f+layer*.045f;
+            auto p=[&](float x,float y){return point(x*spread,y*spread);};
+            Color shadow{8,10,15,static_cast<unsigned char>(layer==0?105:25)};
+            // Angular twin-tail strike fighter: pointed nose, broad swept delta wings.
+            tri(p(2.55f,0),p(.65f,-.34f),p(.65f,.34f),shadow);
+            quad(p(.65f,-.34f),p(-1.85f,-.43f),p(-1.85f,.43f),p(.65f,.34f),shadow);
+            for(float side:{-1.f,1.f}){
+                auto q=[&](float x,float y){return p(x,y*side);};
+                quad(q(.95f,.25f),q(-.95f,1.95f),q(-1.48f,1.86f),q(-.82f,.35f),shadow);
+                tri(q(-.95f,.35f),q(-1.48f,1.86f),q(-1.62f,.35f),shadow);
+                quad(q(-1.35f,.25f),q(-2.15f,1.03f),q(-2.48f,.94f),q(-2.12f,.25f),shadow);
+                quad(q(-1.05f,.24f),q(-2.25f,.24f),q(-2.25f,.54f),q(-1.05f,.54f),shadow);
+                tri(q(-1.25f,.48f),q(-2.32f,.78f),q(-2.1f,.43f),shadow);
+            }
+        }
+        if(t>=AIRSTRIKE_RELEASE_FRACTION && t<AIRSTRIKE_IMPACT_FRACTION){
+            const float u=std::clamp((t-AIRSTRIKE_RELEASE_FRACTION)/(AIRSTRIKE_IMPACT_FRACTION-AIRSTRIKE_RELEASE_FRACTION),0.f,1.f);
+            const float drift=u*u;
+            const float gx=ax+(state.airstrike_impact.x-state.airstrike_aim.x)*drift;
+            const float gy=ay+(state.airstrike_impact.y-state.airstrike_aim.y)*drift;
+            const float bx=boardOffset+(gx-viewX)*cellSize;
+            const float by=boardOffset+(gy-viewY)*cellSize;
+            const float altitude=cellSize*2.1f*(1.f-u*u);
+            const float size=cellSize*(.18f+.13f*u);
+            DrawEllipse(int(bx),int(by),size*.75f,size*.4f,Color{8,10,15,120});
+            const float sy=by-altitude;
+            DrawLineEx({bx,sy-size*1.6f},{bx,sy-size*.4f},size*.45f,Color{160,167,174,210});
+            DrawEllipse(int(bx),int(sy),size*.55f,size,Color{38,43,48,255});
+            DrawEllipse(int(bx-size*.15f),int(sy-size*.2f),size*.15f,size*.65f,Color{115,125,133,255});
+            DrawTriangle({bx-size*.65f,sy-size*.75f},{bx+size*.65f,sy-size*.75f},{bx,sy-size*.2f},Color{74,82,89,255});
+        }
     }
     EndScissorMode();
     if (state.dark_cloud_active && state.active_fx.type != FXType::DarkCloud) {
@@ -382,6 +445,7 @@ void RaylibApp::renderBoard() {
          state.input_mode == InputMode::TargetShotgun ||
          state.input_mode == InputMode::TargetGrenade ||
          state.input_mode == InputMode::TargetMolotov ||
+         state.input_mode == InputMode::TargetBait ||
          state.input_mode == InputMode::TargetWarpBolt)) {
         for (int dx = -1; dx <= 1; ++dx) {
             for (int dy = -1; dy <= 1; ++dy) {
@@ -440,6 +504,7 @@ void RaylibApp::renderBoard() {
     }
 
 
+    for(const auto& b:state.baits) if(b.x>=viewX && b.x<viewX+VIEW_CELLS && b.y>=viewY && b.y<viewY+VIEW_CELLS) boardArt.draw(art::Sprite::Bait,{(b.x-viewX)*cellSize+boardOffset+8,(b.y-viewY)*cellSize+boardOffset+8,24,24});
     // ── Mine placement highlights — shown when player selects Mine weapon ──
     if (state.phase == TurnPhase::HumanTurn && !state.human.is_paralyzed &&
         state.input_mode == InputMode::TargetMine) {

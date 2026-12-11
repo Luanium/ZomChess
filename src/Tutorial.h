@@ -2,7 +2,7 @@
 #include "GameState.h"
 
 namespace tutorial {
-enum class Lesson { Move, Loot, Knife, Guns, Explosives, Ice, Warp, Scent, Weather, Finish, Count };
+enum class Lesson { Move, Loot, Knife, Guns, Explosives, Ice, Warp, Scent, Weather, Bait, Reflex, Airstrike, Finish, Count };
 struct LessonInfo {
     const char* title;
     const char* briefing;

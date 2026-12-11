@@ -78,132 +78,32 @@ bool GameState::is_zombie_count_valid() {
 }
 
 void GameState::apply_quick_difficulty(int level) {
-    active_config.custom_map_mode = false; 
-    active_config.spawn_shield = true;
-    active_config.map_width = GameConstants::Defaults::MAP_WIDTH;
-    active_config.map_height = GameConstants::Defaults::MAP_HEIGHT;
-    active_config.enable_environment = true;
-
-    if (level == 0) { // Easy — open map, mild weather, lots of room to maneuver
-        active_config.human_hp = GameConstants::Difficulty::Easy::HUMAN_HP;
-        active_config.initial_stamina = GameConstants::Difficulty::Easy::INITIAL_STAMINA;
-        active_config.turn_limit = GameConstants::Difficulty::Easy::TURN_LIMIT;
-        active_config.pistol_ammo = GameConstants::Difficulty::Easy::PISTOL_AMMO; 
-        active_config.shotgun_ammo = GameConstants::Difficulty::Easy::SHOTGUN_AMMO;
-        active_config.grenades = GameConstants::Difficulty::Easy::GRENADES;     
-        active_config.mines = GameConstants::Difficulty::Easy::MINES;
-        active_config.molotovs = GameConstants::Difficulty::Easy::MOLOTOVS;
-        active_config.count_normal = GameConstants::Difficulty::Easy::COUNT_NORMAL; 
-        active_config.count_fast = GameConstants::Difficulty::Easy::COUNT_FAST;
-        active_config.count_exploding = GameConstants::Difficulty::Easy::COUNT_EXPLODING; 
-        active_config.count_vampire = GameConstants::Difficulty::Easy::COUNT_VAMPIRE; 
-        active_config.count_sick = GameConstants::Difficulty::Easy::COUNT_SICK;
-        active_config.count_corruptor = GameConstants::Difficulty::Easy::COUNT_CORRUPTOR;
-        // Terrain: mostly open dirt, light obstacles, small water/forest patches, no ice
-        active_config.ratio_dirt = GameConstants::MapGen::INVALID_RATIO_DIRT;
-        active_config.ratio_wall = 8;
-        active_config.ratio_water = GameConstants::MapGen::INVALID_RATIO_WATER;
-        active_config.ratio_forest = 18;
-        active_config.ratio_ice = 4;
-        // Weather: mostly clear, light wind/rain, rare extremes
-        active_config.env_prob_clear = 60;
-        active_config.env_prob_wind = 14;
-        active_config.env_prob_rain = 12;
-        active_config.env_prob_clouds = 4;
-        active_config.env_prob_lightning = 4;
-        active_config.env_prob_heatwave = 3;
-        active_config.env_prob_blizzard = 3;
-    } 
-    else if (level == 1) { // Medium — balanced terrain, varied weather
-        active_config.human_hp = GameConstants::Difficulty::Medium::HUMAN_HP;
-        active_config.initial_stamina = GameConstants::Difficulty::Medium::INITIAL_STAMINA;
-        active_config.turn_limit = GameConstants::Difficulty::Medium::TURN_LIMIT;
-        active_config.pistol_ammo = GameConstants::Difficulty::Medium::PISTOL_AMMO; 
-        active_config.shotgun_ammo = GameConstants::Difficulty::Medium::SHOTGUN_AMMO;
-        active_config.grenades = GameConstants::Difficulty::Medium::GRENADES;     
-        active_config.mines = GameConstants::Difficulty::Medium::MINES;
-        active_config.molotovs = GameConstants::Difficulty::Medium::MOLOTOVS;
-        active_config.count_normal = GameConstants::Difficulty::Medium::COUNT_NORMAL; 
-        active_config.count_fast = GameConstants::Difficulty::Medium::COUNT_FAST;
-        active_config.count_exploding = GameConstants::Difficulty::Medium::COUNT_EXPLODING; 
-        active_config.count_vampire = GameConstants::Difficulty::Medium::COUNT_VAMPIRE; 
-        active_config.count_sick = GameConstants::Difficulty::Medium::COUNT_SICK;
-        active_config.count_corruptor = GameConstants::Difficulty::Medium::COUNT_CORRUPTOR;
-        // Terrain: balanced mix with moderate hazards
-        active_config.ratio_dirt = 52;
-        active_config.ratio_wall = GameConstants::MapGen::INVALID_RATIO_WALL;
-        active_config.ratio_water = 12;
-        active_config.ratio_forest = 18;
-        active_config.ratio_ice = 8;
-        // Weather: balanced, all events possible
-        active_config.env_prob_clear = 50;
-        active_config.env_prob_wind = 14;
-        active_config.env_prob_rain = 12;
-        active_config.env_prob_clouds = 4;
-        active_config.env_prob_lightning = 8;
-        active_config.env_prob_heatwave = 6;
-        active_config.env_prob_blizzard = 6;
-    } 
-    else if (level == 2) { // Hard — dense terrain, hostile weather
-        active_config.human_hp = GameConstants::Difficulty::Hard::HUMAN_HP;
-        active_config.initial_stamina = GameConstants::Difficulty::Hard::INITIAL_STAMINA;
-        active_config.turn_limit = GameConstants::Difficulty::Hard::TURN_LIMIT;
-        active_config.pistol_ammo = GameConstants::Difficulty::Hard::PISTOL_AMMO;  
-        active_config.shotgun_ammo = GameConstants::Difficulty::Hard::SHOTGUN_AMMO;
-        active_config.grenades = GameConstants::Difficulty::Hard::GRENADES;     
-        active_config.mines = GameConstants::Difficulty::Hard::MINES;
-        active_config.molotovs = GameConstants::Difficulty::Hard::MOLOTOVS;
-        active_config.count_normal = GameConstants::Difficulty::Hard::COUNT_NORMAL; 
-        active_config.count_fast = GameConstants::Difficulty::Hard::COUNT_FAST;
-        active_config.count_exploding = GameConstants::Difficulty::Hard::COUNT_EXPLODING; 
-        active_config.count_vampire = GameConstants::Difficulty::Hard::COUNT_VAMPIRE; 
-        active_config.count_sick = GameConstants::Difficulty::Hard::COUNT_SICK;
-        active_config.count_corruptor = GameConstants::Difficulty::Hard::COUNT_CORRUPTOR;
-        // Terrain: more walls/water/ice, less open space
-        active_config.ratio_dirt = 42;
-        active_config.ratio_wall = 13;
-        active_config.ratio_water = 14;
-        active_config.ratio_forest = 16;
-        active_config.ratio_ice = 15;
-        // Weather: less clear, more dangerous events
-        active_config.env_prob_clear = 38;
-        active_config.env_prob_wind = 14;
-        active_config.env_prob_rain = 12;
-        active_config.env_prob_clouds = 6;
-        active_config.env_prob_lightning = 12;
-        active_config.env_prob_heatwave = 9;
-        active_config.env_prob_blizzard = 9;
-    }
-    else { // Unfair — chaotic terrain, extreme weather
-        active_config.human_hp = GameConstants::Difficulty::Unfair::HUMAN_HP;
-        active_config.initial_stamina = GameConstants::Difficulty::Unfair::INITIAL_STAMINA;
-        active_config.turn_limit = GameConstants::Difficulty::Unfair::TURN_LIMIT;
-        active_config.pistol_ammo = GameConstants::Difficulty::Unfair::PISTOL_AMMO;  
-        active_config.shotgun_ammo = GameConstants::Difficulty::Unfair::SHOTGUN_AMMO;
-        active_config.grenades = GameConstants::Difficulty::Unfair::GRENADES;     
-        active_config.mines = GameConstants::Difficulty::Unfair::MINES;
-        active_config.molotovs = GameConstants::Difficulty::Unfair::MOLOTOVS;
-        active_config.count_normal = GameConstants::Difficulty::Unfair::COUNT_NORMAL; 
-        active_config.count_fast = GameConstants::Difficulty::Unfair::COUNT_FAST;
-        active_config.count_exploding = GameConstants::Difficulty::Unfair::COUNT_EXPLODING; 
-        active_config.count_vampire = GameConstants::Difficulty::Unfair::COUNT_VAMPIRE; 
-        active_config.count_sick = GameConstants::Difficulty::Unfair::COUNT_SICK;
-        active_config.count_corruptor = GameConstants::Difficulty::Unfair::COUNT_CORRUPTOR;
-        // Terrain: heavily obstructed, lots of ice and water hazards
-        active_config.ratio_dirt = 32;
-        active_config.ratio_wall = 15;
-        active_config.ratio_water = 16;
-        active_config.ratio_forest = 14;
-        active_config.ratio_ice = 23;
-        // Weather: rarely clear, frequent extreme events
-        active_config.env_prob_clear = 22;
-        active_config.env_prob_wind = 14;
-        active_config.env_prob_rain = 12;
-        active_config.env_prob_clouds = 6;
-        active_config.env_prob_lightning = 16;
-        active_config.env_prob_heatwave = 15;
-        active_config.env_prob_blizzard = 15;
-    }
+    // HP, stamina, turns, pistol, shotgun, grenade, molotov, mine, warp, bait.
+    struct Preset { int stats[10], zombies[6], terrain[5], weather[7]; };
+    static constexpr Preset presets[]={
+        {{12,6,45,24,12,6,5,4,3,3},{6,2,1,1,0,0},{65,8,8,15,4},{65,12,10,4,3,3,3}},
+        {{8,5,40,18,9,4,4,3,2,2},{7,3,2,1,1,1},{54,10,10,18,8},{50,14,12,5,7,6,6}},
+        {{7,4,35,15,8,4,3,2,1,2},{8,4,3,2,2,1},{46,12,12,17,13},{38,14,12,6,12,9,9}},
+        {{5,4,30,12,7,3,3,2,1,1},{9,4,4,3,2,2},{38,14,14,16,18},{28,14,12,8,14,12,12}},
+        {{1,3,25,5,3,1,1,1,0,1},{9,5,5,3,3,3},{32,15,16,14,23},{22,14,12,6,16,15,15}}
+    };
+    const auto& p=presets[std::clamp(level,0,4)];
+    active_config=GameConfig{};
+    imported_snapshot.clear();
+    auto& c=active_config;
+    c.map_width=c.map_height=15;
+    c.human_hp=p.stats[0];c.initial_stamina=p.stats[1];c.turn_limit=p.stats[2];
+    c.pistol_ammo=p.stats[3];c.shotgun_ammo=p.stats[4];c.grenades=p.stats[5];
+    c.molotovs=p.stats[6];c.mines=p.stats[7];c.warp_charges=p.stats[8];c.bait=p.stats[9];
+    c.count_normal=p.zombies[0];c.count_fast=p.zombies[1];c.count_exploding=p.zombies[2];
+    c.count_vampire=p.zombies[3];c.count_sick=p.zombies[4];c.count_corruptor=p.zombies[5];
+    c.ratio_dirt=p.terrain[0];c.ratio_wall=p.terrain[1];c.ratio_water=p.terrain[2];
+    c.ratio_forest=p.terrain[3];c.ratio_ice=p.terrain[4];
+    c.env_prob_clear=p.weather[0];c.env_prob_wind=p.weather[1];c.env_prob_rain=p.weather[2];
+    c.env_prob_clouds=p.weather[3];c.env_prob_lightning=p.weather[4];
+    c.env_prob_heatwave=p.weather[5];c.env_prob_blizzard=p.weather[6];
+    c.fixed_stamina=level==0;
+    c.spawn_shield=true;
 }
 
 // Canonical set of scalar KEY fields written by export_challenge_file.
@@ -215,7 +115,7 @@ void GameState::apply_quick_difficulty(int level) {
 // ── String-based serialize/deserialize — platform-independent ────────────────
 void GameState::init_game() {
     ++visual_generation;
-    scent_field.reset();
+    human_sick_stamina_penalty=false; scent_field.reset(); baits.clear(); bait_flights.clear(); human.bait=active_config.bait; reflex_enabled=true; reflex_eligible.clear();
     ice_slide_animation={};
     wind_push_animations.clear();
     terrain_transitions.clear();
@@ -234,6 +134,8 @@ void GameState::init_game() {
     dark_cloud_active = false;
     blizzard_active   = false;
     last_environment_event = "Clear skies";
+    airstrike_turn=-100; airstrike_boundary=-1; airstrike_calls=0;
+    airstrike_flyover_remaining=0.f; airstrike_impact_pending=false;
     ambient_weather=FXType::None;ambient_wind_dx=ambient_wind_dy=0;
     forecast_weather=pending_weather=-1;
     game_over = false; 
@@ -526,8 +428,8 @@ void GameState::add_log(const std::string& text, ImVec4 color) {
             out = "[DIEN] " + text.substr(8);
         }
     }
-    logs.push_back({out, color}); 
-    if (logs.size() > GameConstants::Presentation::LOG_MAX_LINES) logs.pop_front();
+    logs.push_back({out, color,current_turn});
+
 }
 
 int GameState::distance(Position p1, Position p2) { 
@@ -610,6 +512,7 @@ bool GameState::is_blocked_by_wall(Position start, Position end) const {
 }
 
 void GameState::check_fire_interactions() {
+    std::erase_if(baits,[&](Position p){return grid[p.x][p.y]==Terrain::Fire || std::any_of(zombies.begin(),zombies.end(),[&](const auto& z){return z->hp>0&&z->pos==p;});});
     // Water tile extinguishes burning
     if (grid[human.pos.x][human.pos.y] == Terrain::Water) {
         if (human.is_burning) {

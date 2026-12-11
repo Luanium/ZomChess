@@ -33,6 +33,10 @@ public:
     std::vector<std::vector<bool>> mine_deactivated;  // Mines frozen under ice and deactivated
     Human human;
     ai::ScentField scent_field;
+    std::vector<Position> baits;
+    struct BaitFlight { Position from,to; float age=0.f; };
+    std::vector<BaitFlight> bait_flights;
+    static constexpr float BAIT_FLIGHT_TIME=.65f;
     std::vector<std::unique_ptr<Zombie>> zombies;
     std::vector<FireCell> fire_cells; 
 
@@ -48,6 +52,15 @@ public:
     size_t active_zombie_idx = 0;
     int active_zombie_substep = 0;
     float zombie_action_timer = 0.0f;
+    int airstrike_turn=-100, airstrike_boundary=-1, airstrike_calls=0;
+    float airstrike_flyover_remaining=0.f;
+    Position airstrike_aim{}, airstrike_impact{};
+    bool airstrike_impact_pending=false;
+    bool call_airstrike();
+    bool resolve_airstrike(int boundary);
+    int achievement_score() const;
+    bool reflex_enabled = true;
+    std::vector<bool> reflex_eligible;
     size_t zombie_phase_count = 0; // snapshot of zombies.size() at phase start — newly spawned zombies wait until next phase
     const float ZOMBIE_STEP_DELAY = GameConstants::Timing::ZOMBIE_STEP_DELAY;
     float environment_action_timer = 0.0f;
@@ -166,6 +179,7 @@ public:
     void spawn_loot_at(Position pos);
     void check_loot_pickup();
     void clever_zombie_check_loot_pickup(size_t idx); // Clever Zombie loot pickup on its tile
+    bool clever_throw_bait(size_t idx);
     bool clever_zombie_use_weapon(size_t idx);         // Clever Zombie weapon action during its turn; returns true if weapon was used
     void spawn_loot_for_newly_dead(); // Gọi sau check_victory_conditions
     // Hủy loot tại các ô trong danh sách (do nổ, sét, lửa, shotgun)
@@ -200,6 +214,12 @@ public:
 
     // String-based serialize/deserialize — works on all platforms including WASM.
     std::string serialize_to_string() const;
+    std::string serialize_snapshot() const;
+    std::string export_content() const;
+    std::string imported_snapshot;
+    bool restore_snapshot(const std::string& content);
+    bool can_export_snapshot() const;
+    void start_imported_game();
     ImportResult analyze_from_string(const std::string& content);
     bool deserialize_from_string(const std::string& content);
 

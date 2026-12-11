@@ -8,6 +8,7 @@ int GameState::action_cost(InputMode mode) const {
         case InputMode::TargetShotgun:return Weapons::SHOTGUN_STAMINA_COST;
         case InputMode::TargetGrenade:return Weapons::GRENADE_STAMINA_COST;
         case InputMode::TargetMolotov:return Weapons::MOLOTOV_STAMINA_COST;
+        case InputMode::TargetBait:return Weapons::BAIT_COST;
         case InputMode::TargetMine:return Weapons::MINE_STAMINA_COST;
         case InputMode::TargetWarpBolt:return Weapons::WARP_BOLT_STAMINA_COST;
         default:return TerrainPenalties::LAND_MOVEMENT_COST;
@@ -16,7 +17,7 @@ int GameState::action_cost(InputMode mode) const {
 
 bool GameState::can_human_act() const {
     return current_scene==GameScene::Playing && phase==TurnPhase::HumanTurn &&
-           human.hp>0 && !game_over && !game_won && !human.is_paralyzed;
+           human.hp>0 && bait_flights.empty() && !game_over && !game_won && !human.is_paralyzed;
 }
 
 bool GameState::handle_board_click(int tx,int ty,float cellSize,float boardOffset){
@@ -44,6 +45,19 @@ bool GameState::handle_board_click(int tx,int ty,float cellSize,float boardOffse
         return true;
     }
     if(human.stamina<action_cost(input_mode))return false;
+    if(input_mode==InputMode::TargetBait){
+        if(human.bait<=0 || !adjacent)return false;
+        const int steps=std::uniform_int_distribution<int>(Weapons::BAIT_MIN_STEPS,Weapons::BAIT_MAX_STEPS)(rng);
+        Position landing=human.pos;
+        for(int k=1;k<=steps;++k){
+            Position p{human.pos.x+dx*k,human.pos.y+dy*k};
+            if(p.x<0||p.y<0||p.x>=width||p.y>=height)break;
+            if(grid[p.x][p.y]!=Terrain::Wall)landing=p;
+        }
+        --human.bait; human.stamina-=Weapons::BAIT_COST;
+        bait_flights.push_back({human.pos,landing});
+        input_mode=InputMode::MoveMode; return true;
+    }
     if(input_mode==InputMode::TargetMine){
         if(human.mines<=0)return false;
         const auto cells=get_valid_mine_cells(human.pos);

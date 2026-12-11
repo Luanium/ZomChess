@@ -15,7 +15,6 @@ private:
     void drawCenteredText(const char* text, Rectangle box, float fontSize, Color color);
     void DrawText(const char* text, float x, float y, float size, Color color);
     void centerViewOnHuman();
-    void drawSlider(const char* label, int* val, int minV, int maxV, float y, Color barColor);
     void mainMenu(float dtSeconds);
     void mapEditor();
     void handlePlayingInput();
@@ -41,6 +40,7 @@ private:
 
     Font gameFont;
     art::BoardArt boardArt;
+    bool paletteTogglePending=false;
     art::ActorTrack humanArtTrack;
     std::vector<art::ActorTrack> zombieArtTracks;
     unsigned trackedVisualGeneration = static_cast<unsigned>(-1);
@@ -56,24 +56,36 @@ private:
     const float panelX = boardOffset + VIEW_CELLS * cellSize + 30;
 
     const float panelW = 720.0f; // wide enough for 3-per-row terrain/status legend
-    const float colW = (panelW - 20.0f) / 3.0f; // 3 equal columns for weapon grid
-    Rectangle endTurnBtn = { panelX,               boardOffset + 45, colW, 38 };
-    Rectangle guideBtn   = { panelX + colW + 10,    boardOffset + 45, colW, 38 };
-    Rectangle returnHubTopBtn = { panelX + (colW+10)*2, boardOffset + 45, colW, 38 };
+    const float colW = (panelW - 30.0f) / 4.0f; // 4 equal columns for weapon grid
+    Rectangle endTurnBtn = { panelX,               boardOffset+112,colW,44 };
+    Rectangle guideBtn   = { panelX + colW + 10,    boardOffset+112,colW,44 };
+    Rectangle returnHubTopBtn = { panelX + (colW+10)*2, boardOffset+112,colW,44 };
 
-    Rectangle moveBtn    = { panelX,               boardOffset + 115, colW, 36 };
-    Rectangle knifeBtn   = { panelX + colW + 10,    boardOffset + 115, colW, 36 };
-    Rectangle icePickBtn = { panelX + (colW+10)*2,  boardOffset + 115, colW, 36 };
+    Rectangle snapshotBtn = {panelX+(colW+10)*3,boardOffset+112,colW,44};
+    Rectangle baitBtn = {panelX+(colW+10)*3,boardOffset+190,colW,48};
+    Rectangle airstrikeBtn = {panelX+(colW+10)*3,boardOffset+248,colW,48};
+    Rectangle reflexBtn = {panelX+(colW+10)*3,boardOffset+306,colW,48};
+    Rectangle moveBtn    = { panelX,               boardOffset+190,colW,48 };
+    Rectangle knifeBtn   = { panelX + colW + 10,    boardOffset+190,colW,48 };
+    Rectangle icePickBtn = { panelX + (colW+10)*2,  boardOffset+190,colW,48 };
     bool showGuide = false;
+    bool showHistory=false;
+    float historyScroll=0;
+    int historyFilter=0;
+    int summaryTurn=0, summaryHP=0, summaryKills=0, summaryLoot=0;
+    int baselineHP=0, baselineKills=0;
+    std::string summaryWeather;
+    Rectangle historyBtn={panelX+panelW-160,boardOffset+500,160,36};
+    void renderHistory();
     float guideScroll = 0.0f;
     std::vector<GuideSection> guideSections;
-    Rectangle pistolBtn  = { panelX,               boardOffset + 160, colW, 36 };
-    Rectangle shotgunBtn = { panelX + colW + 10,    boardOffset + 160, colW, 36 };
-    Rectangle warpBoltBtn = { panelX + (colW+10)*2, boardOffset + 160, colW, 36 };
+    Rectangle pistolBtn  = { panelX,               boardOffset+248,colW,48 };
+    Rectangle shotgunBtn = { panelX + colW + 10,    boardOffset+248,colW,48 };
+    Rectangle warpBoltBtn = { panelX + (colW+10)*2, boardOffset+248,colW,48 };
 
-    Rectangle grenadeBtn = { panelX,               boardOffset + 205, colW, 36 };
-    Rectangle molotovBtn = { panelX + colW + 10,    boardOffset + 205, colW, 36 };
-    Rectangle mineBtn    = { panelX + (colW+10)*2,  boardOffset + 205, colW, 36 };
+    Rectangle grenadeBtn = { panelX,               boardOffset+306,colW,48 };
+    Rectangle molotovBtn = { panelX + colW + 10,    boardOffset+306,colW,48 };
+    Rectangle mineBtn    = { panelX + (colW+10)*2,  boardOffset+306,colW,48 };
 
     Rectangle easyBtn   = { 60, 200, 260, 45 };
     Rectangle mediumBtn = { 60, 255, 260, 45 };
@@ -131,6 +143,7 @@ private:
 
 #ifndef __EMSCRIPTEN__
     FileBrowser saveBrowser, loadBrowser;
+    void drawFileBrowser(FileBrowser& fb, const char* title);
 #endif
 
     bool showConfirmExitGame = false;

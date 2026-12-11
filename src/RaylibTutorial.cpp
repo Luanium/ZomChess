@@ -10,14 +10,14 @@ constexpr Rectangle card{650,397,720,223};
 }
 
 void RaylibApp::beginTutorial(){
-    training.start(state,survivalMode);
+    summaryTurn=0;showHistory=false;training.start(state,survivalMode);
     survivalMode=false;showGuide=false;showConfirmReturnHub=false;
     endMusicPlayed=false;suppressNextClick=true;
     centerViewOnHuman();
     if(state.music_enabled)AudioManager::getInstance().playMusic("battle");
 }
 void RaylibApp::loadTutorial(tutorial::Lesson lesson){
-    training.load(state,lesson);
+    summaryTurn=0;showHistory=false;training.load(state,lesson);
     showGuide=false;showConfirmReturnHub=false;
     endMusicPlayed=false;suppressNextClick=true;
     centerViewOnHuman();
@@ -72,7 +72,7 @@ void RaylibApp::renderTutorial(){
     using tutorial::Lesson;
     const auto& i=tutorial::info(training.lesson);
     const auto& p=boardArt.palette();
-    DrawRectangleRec(card,Color{17,23,31,255});DrawRectangleLinesEx(card,1,p.accent);
+    DrawRectangleRec(card,Color{25,31,27,255});DrawRectangleLinesEx(card,1,p.accent);
     DrawText(i.title,card.x+12,card.y+8,19,p.accent);
     DrawText(TextFormat("%d / %d",int(training.lesson)+1,int(Lesson::Count)),card.x+630,card.y+8,15,p.highlight);
     auto wrap=[&](const char* text,float y,Color color){
@@ -105,6 +105,9 @@ void RaylibApp::renderTutorial(){
             case Lesson::Ice:highlight=state.human.is_frozen?icePickBtn:moveBtn;break;
             case Lesson::Warp:highlight=warpBoltBtn;break;
             case Lesson::Scent:case Lesson::Weather:highlight=endTurnBtn;break;
+            case Lesson::Bait:highlight=baitBtn;break;
+            case Lesson::Reflex:highlight=state.reflex_enabled?endTurnBtn:reflexBtn;break;
+            case Lesson::Airstrike:highlight=state.airstrike_calls?endTurnBtn:airstrikeBtn;break;
             default:break;
         }
         if(highlight.width>0)DrawRectangleLinesEx(highlight,2,p.gold);

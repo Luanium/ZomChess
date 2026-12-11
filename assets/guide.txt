@@ -1,3 +1,7 @@
+# ZOMCHESS v4.0.0
+- Game license: GNU AGPL v3.
+- Source: https://github.com/Luanium/ZomChess
+
 # OVERVIEW
 - The map is a battlefield containing square tiles.
 - Each tile can be one of 6 terrain types (see TERRAIN).
@@ -12,7 +16,7 @@
 - Dots near the bottom = remaining Stamina.
 ## Actions
 - Actions of Human take Stamina.
-- When running out of Stamina, your turn ends.
+- End Turn advances to the zombie phase; unused stamina can be spent by Reflex Stab.
 - Actions include moving and using weapons or tools.
 - Choose which action to be performed via the buttons on the right.
 - For most actions, there are directional arrows indicating possible direction choices.
@@ -24,6 +28,12 @@
 - If Paralyzed: Stamina = 0 and Human turn ends automatically.
 
 # WEAPONS AND TOOLS
+## Bait
+- Costs 1 stamina; thrown 1-6 tiles in a chosen direction. Twice Human scent, persists until eaten or destroyed.
+## Reflex Stab
+- Toggle automatic knife defense against newly approaching zombies; each strike costs 1 stamina.
+## Airstrike
+- Costs 1 stamina, cooldown 5 turns. Automatic 5x5 targeting, uncertain arrival phase, wind drift and friendly fire. Each call reduces achievement score by 100.
 ## Knife
 - Melee weapon. Deals 1 damage to an adjacent Zombie.
 - Costs 1 Stamina. No ammo required.
@@ -73,7 +83,7 @@
 - Zombies are blind: they follow the local strength of the Human's scent rather than seeing the map or planning a perfect route.
 - Scent diffuses through air and weakens with distance. Walls greatly reduce transmission; scent can travel around their ends.
 - Longer wall barriers and multiple layers generally shield scent more strongly. A newly opened gap or destroyed wall allows more scent to pass.
-- Scent is recalculated when the Human moves or a wall changes. This is a simplified diffusion model, not a real-time simulation of wind.
+- Scent is recalculated when the Human moves, bait changes or a wall changes. This is a simplified diffusion model, not a real-time simulation of wind.
 - An unknown wall can stop a movement attempt. The zombie remembers the wall and tries other directions on later actions.
 - Zombies remember their explored trail and may move sideways or away from the scent temporarily to find a way around obstacles. Destroyed walls can become available routes again.
 - Once adjacent to Human, a zombie normally stays in attack range. Existing terrain restrictions and special abilities still apply.
@@ -85,10 +95,8 @@
 - 2 HP. Moves 1 tile per turn.
 - Can pick up Loot and use Weapons.
 - Clever Zombies show the actual weapons they carry on their sprite and equipment badges: pistol, shotgun, grenade, Molotov, mine and Warp Bolt. A badge disappears when the last corresponding charge is spent.
-- They infer the Human's location from scent, evaluate weapon directions and obstacles, and preserve ammunition if an attack is unlikely to help.
-- They may shoot through a clear firing lane, aim the shotgun cone, use a grenade when its possible landing cells offer a worthwhile attack, or throw a Molotov at a reachable non-frozen target.
-- Mines may be placed on likely approach tiles when sufficiently safe. Clever Zombies remember and avoid their own active mines.
-- Clever Zombies can use a Warp Bolt when its endpoint threatens the Human enough to justify the rift damage to themselves. A lethal melee attack takes priority over wasting ammunition.
+- Blind weapon aiming uses only the scent of eight surrounding tiles. Direction is noisy, range is guessed, and attacks may miss or hit allies. Bait can mislead weapon aiming.
+- Clever Zombies remember and avoid their own active mines.
 ## Fast
 - 2 HP. Moves 2 tiles per turn.
 - Move 1 tile per turn in Water but can still attack after that.
@@ -101,7 +109,7 @@
 - Steals your HP to heal itself.
 ## Sick
 - 2 HP. Moves 1 tile per turn.
-- Biting reduces remaining number of turns by half and -1 HP in next Human turn.
+- Biting halves remaining turns and reduces next-turn stamina by 1.
 ## Corruptor
 - 1 HP. Moves 1 tile per turn.
 - Can transform adjacent Loot drops into its clones.
@@ -203,10 +211,10 @@
 - Loot is destroyed by Fire, Lightning, explosion and Shotgun.
 - Picking a Loot drop returns one of the following possibilities:  
 ## Loot Types
-- Junk: useless.
+- Junk: useless (40%). Bait: 5%; pistol 12%, stamina 10%, health 10%, shotgun 8%, grenade 6%, Molotov 4%, mine 4%, Warp Bolt 1%.
 - PistolAmmo: +3 pistol rounds.
 - StaminaPotion: restores Stamina to 6 for Human, or 1 extra turn for Zombie.
-- HealthPotion: +2 HP.
+- HealthPotion: +1 HP.
 - ShotgunAmmo: +1 shotgun shell.
 - Grenade: +1 grenade.
 - Molotov: +1 molotov cocktail.
@@ -232,9 +240,9 @@
 - F6 changes art style only; animations and game rules are the same in both styles.
 
 # Interactive tutorial
-- Choose INTERACTIVE TUTORIAL in the main menu. Ten training lessons use the real gameplay controls and rules.
+- Choose INTERACTIVE TUTORIAL in the main menu. Thirteen training lessons use the real gameplay controls and rules.
 - Follow the briefing and gold highlights on the board and action panel. Perform the objective to unlock Next lesson.
-- Practice movement and stamina, looting, knife, ranged weapons, explosives, ice pick, Warp Bolt, scent navigation, weather and a final field exercise featuring six zombie types.
+- Practice movement and stamina, looting, knife, ranged weapons, explosives, ice pick, Warp Bolt, scent navigation, weather, bait, reflex defense, airstrike and a final field exercise featuring six zombie types.
 - During the scent lesson a gold overlay visualizes relative scent concentration; it is not shown in normal battles.
 - Retry lesson resets only the current training scenario. Exit tutorial returns to the main menu and restores your previous custom configuration and Survival setting.
 - Training uses fixed scenarios and random seeds. It does not award normal game progress, and starts from lesson one each time.
@@ -247,8 +255,60 @@
 - Lightning remains a short event. Dark clouds retain their existing visibility mechanic and do not receive a new ambient particle effect.
 
 # Native distribution
-- Linux: extract the archive and run ZomChess on a compatible Linux desktop.
-- Windows: extract the ZIP and open ZomChess.exe.
-- macOS: extract the ZIP and open ZomChess.app (Intel or Apple Silicon, macOS 12+ target). Unsigned/not-notarized distribution may require Gatekeeper approval.
+- Linux: download ZomChess, mark it executable and run it on a compatible Linux desktop.
+- Windows: download and open ZomChess.exe.
+- macOS: mount ZomChess-macos.dmg and open ZomChess.app (Intel or Apple Silicon, macOS 12+ target). Unsigned/not-notarized distribution may require Gatekeeper approval.
 
-- Download the archive matching your operating system from a successful Native portable builds workflow or published release.
+- Download the file matching your operating system from a successful Native portable builds workflow or published release.
+
+- Random stamina regeneration adds unused stamina up to 6. Health potions restore 1 HP. Reflex toggle controls automatic knife strikes before newly approaching zombies attack, costing 1 stamina.
+
+- Bait: 5% loot chance; costs 1 stamina to throw in a chosen direction with random range 1–6 tiles; attracts zombies with twice human scent until eaten or destroyed. Airstrike: costs 1 stamina, 5-turn cooldown, random phase arrival; wind can shift impact and dark clouds obscure targeting. Reflex: toggle automatic knife defense.
+
+- Airstrike arrival: an aircraft shadow flies from the opposite map edge through the map center toward the selected aim tile. A visible bomb falls and drifts two tiles with the wind (limited by map edges) before exploding; the aircraft continues off the map.
+
+# CHALLENGE SNAPSHOTS
+- Custom difficulty: Bait starting inventory 0–5, on its own slider below Mines.
+- Export .zom in the menu generates a concrete map. In-game Export .zom saves a stable Human turn using a Save dialog to choose folder and filename (browser download on Web). Import and Start Imported Game restore the map, actors, equipment, turn, hazards and items. Future weather is rerolled from saved probabilities. Export is disabled during unresolved animations and non-Human phases.
+
+- Native window icon: ZC pixel-art logo. Optional Linux application launcher: python3 scripts/install_linux_launcher.py. Lightning uses branched blue-white bolts; airstrike uses a swept-wing military fighter silhouette.
+
+## Hub
+- Quick Play and Challenge Files are grouped on the left. Custom Operation on the right contains scrollable map, human, weapon, terrain, weather and zombie settings. The map editor and launch button remain visible below the scroll area.
+
+## In-game command panel
+- Contrast is the default board palette. Toggle Contrast to the left of Music to switch between Contrast and Wasteland (F6 also works). The command panel groups turn status, actions, zombie and terrain legends, and combat log.
+
+- Clever zombies immediately throw collected bait in a random direction, range 1–6. Landed bait attracts all zombies, including its thrower, unless immediately eaten or destroyed. Snapshots preserve carried bait.
+
+- The HUD highlights turn, HP and stamina. Last Turn Summary shows net HP change, eliminations, loot pickups and weather. Battle History pauses play and provides turn-tagged logs and filters.
+
+- Bait throws by Human and Clever zombies show a spinning airborne sprite and ground shadow; scent activates on landing. The expanded HUD uses larger stats, action buttons and legends.
+
+- Current weather and forecast have dedicated illustrated HUD cards. Compact Contrast, Music and SFX toggles are in the lower-right corner. The game title is always written ZomChess.
+
+- SFX include boot footsteps, continuous zombie-phase crowd growls (no zombie footsteps), distinct injury and death voices for Human and zombies. All respect the SFX toggle.
+
+## Startup
+- Tactical Outbreak splash (15 seconds) shows the ZC logo and animated radar. A recovered survivor journal follows and waits for player input indefinitely. Press any key or click to skip each screen separately.
+
+- Startup radar and animated terminal flank the central ZC logo. Zombie-phase ambience stops when the phase ends or play is paused; injury and death use separate raspy voices.
+
+- Startup terminal types fictional classified commands character by character. The world briefing is a recovered survivor journal with a blinking cursor and waits for input.
+
+- Terminal commands type at a natural pace and return simulated output. The survivor journal uses irregular typing pauses and quiet keyboard SFX.
+
+- Custom Operation uses the same terrain, weapon, zombie and weather sprites as the battlefield and HUD, with dimmed icons for locked settings.
+
+- Journal keyboard SFX imitate mechanical keycap impacts and release clicks without pitched electronic tones.
+
+# DIFFICULTY PRESETS
+- Easy, Normal, Hard, Nightmare, Unfair populate editable settings without launching. Review and press Launch Game. Easy uses fixed stamina; others use random regeneration. All presets use 15x15 maps and spawn shield.
+- Selecting a preset replaces the current custom configuration and clears the imported snapshot selection.
+- Zombie ambience uses a single short pitched percussion note at the start of the zombie phase and approximately every 2 seconds thereafter throughout the zombie phase, with separate hurt and death sounds.
+
+- Zombie phase ambience uses 100% of the SFX volume; zombie hurt and death samples are attenuated by 50% relative to their previous level.
+
+Zombie phase audio indicator: a single short pitched percussion note, not a vocal sound; stops when the phase ends.
+- Zombie phase cue uses 85% playback gain; background music remains unchanged throughout all phases.
+- Zombie action presentation uses a 0.42-second step interval and a 0.25-second pre-attack delay, without changing movement or attack rules.

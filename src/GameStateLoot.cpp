@@ -3,8 +3,10 @@
 
 void GameState::destroy_loot_at_cells(const std::vector<Position>& cells) {
     int destroyed = 0;
+    std::erase_if(baits,[&](Position p){return std::find(cells.begin(),cells.end(),p)!=cells.end();});
     loot_drops.erase(std::remove_if(loot_drops.begin(), loot_drops.end(),
         [&](const LootDrop& ld) {
+            if(ld.frozen_under_ice) return false;
             for (const auto& p : cells) {
                 if (ld.pos == p) { destroyed++; return true; }
             }
@@ -18,6 +20,7 @@ void GameState::destroy_loot_at_cells(const std::vector<Position>& cells) {
 }
 
 void GameState::check_loot_on_fire() {
+    std::erase_if(baits,[&](Position p){return grid[p.x][p.y]==Terrain::Fire;});
     // Inspect only tiles occupied by loot, rather than scan the entire grid
     // and compare every drop against a temporary vector of fire positions.
     const auto before = loot_drops.size();
@@ -95,36 +98,38 @@ void GameState::spawn_loot_for_newly_dead() {
             // để tránh cú nổ tự phá hủy loot của chính nó
             if (z->type == ZombieType::Exploding && !z->has_exploded) continue;
             z->loot_spawned = true;
-            sfx("zombie_death");
+
             spawn_loot_at(z->pos);
         }
     }
 }
 
 void GameState::spawn_loot_at(Position pos) {
-    // Xác suất loot: 75% junk, 25% item hữu ích
+    // Xác suất loot: 40% junk, 60% item hữu ích
     std::uniform_int_distribution<int> roll(0, GameConstants::Loot::ROLL_SCALE-1);
     int r = roll(rng);
 
     LootType type;
-    if (r < GameConstants::Loot::JUNK_END) {
-        type = LootType::Junk;              // 75%
+    if (r < GameConstants::Loot::BAIT_ROLLS) {
+        type = LootType::Bait;
+    } else if (r < GameConstants::Loot::JUNK_END) {
+        type = LootType::Junk; // 40%
     } else if (r < GameConstants::Loot::PISTOL_END) {
-        type = LootType::PistolAmmo;        // 5%
+        type = LootType::PistolAmmo; // 12%
     } else if (r < GameConstants::Loot::STAMINA_END) {
-        type = LootType::StaminaPotion;     // 5%
+        type = LootType::StaminaPotion; // 10%
     } else if (r < GameConstants::Loot::HEALTH_END) {
-        type = LootType::HealthPotion;      // 4%
+        type = LootType::HealthPotion; // 10%
     } else if (r < GameConstants::Loot::SHOTGUN_END) {
-        type = LootType::ShotgunAmmo;       // 4%
+        type = LootType::ShotgunAmmo; // 8%
     } else if (r < GameConstants::Loot::GRENADE_END) {
-        type = LootType::Grenade;           // 3%
+        type = LootType::Grenade; // 6%
     } else if (r < GameConstants::Loot::MOLOTOV_END) {
-        type = LootType::Molotov;           // 2%
+        type = LootType::Molotov; // 4%
     } else if (r < GameConstants::Loot::MINE_END) {
-        type = LootType::Mine;              // 1.5%
+        type = LootType::Mine; // 4%
     } else {
-        type = LootType::WarpBolt;          // 0.5% — rất hiếm
+        type = LootType::WarpBolt; // 1%
     }
 
     // Nhiều zombie có thể chết trên cùng một ô — mỗi zombie để lại loot riêng
@@ -168,8 +173,10 @@ void GameState::check_loot_pickup() {
 
         reveal_loot(VisualFX::HumanActor,human.pos,it->type);
         switch (it->type) {
+                case LootType::Bait:
+                    ++human.bait; sfx("loot_pickup"); add_log("[LOOT] Bait +1", ImVec4(1,.7f,.2f,1)); break;
                 case LootType::Junk:
-                    sfx("footstep"); // âm thanh nhặt đồ vô dụng
+                    sfx("loot_pickup"); // junk pickup
                     add_log(tr("[LOOT] You found... a zombie's old sock. Useless.",
                                "[LOOT] Ban nhat duoc... chiec tat cu cua zombie. Vo dung."),
                             ImVec4(0.5f, 0.5f, 0.5f, 1.0f));
@@ -178,7 +185,7 @@ void GameState::check_loot_pickup() {
                     human.hp += GameConstants::Defaults::LOOT_HP_POTION_AMOUNT;
                     floating_texts.push_back({human.pos, +GameConstants::Defaults::LOOT_HP_POTION_AMOUNT, 1.0f, 1.0f});
                     sfx("heal");
-                    add_log(tr("[LOOT] Health Potion! +2 HP.", "[LOOT] Binh mau! +2 HP."),
+                    add_log(tr("[LOOT] Health Potion! +1 HP.", "[LOOT] Binh mau! +1 HP."),
                             ImVec4(0.2f, 1.0f, 0.4f, 1.0f));
                     break;
                 case LootType::StaminaPotion:
@@ -253,7 +260,7 @@ void GameState::clever_zombie_check_loot_pickup(size_t idx) {
                 zom->max_hp = std::max(zom->max_hp, zom->hp);
                 floating_texts.push_back({zom->pos, +GameConstants::Defaults::LOOT_HP_POTION_AMOUNT, 1.0f, 1.0f});
                 sfx("zombie_loot");
-                add_log("-> " + zom->name + " gulps a Health Potion! +2 HP.",
+                add_log("-> " + zom->name + " gulps a Health Potion! +1 HP.",
                         ImVec4(0.2f, 1.0f, 0.4f, 1.0f));
                 break;
             case LootType::StaminaPotion:
@@ -294,6 +301,7 @@ void GameState::clever_zombie_check_loot_pickup(size_t idx) {
                 add_log("-> " + zom->name + " finds a Mine! +1 mine.",
                         ImVec4(0.9f, 0.9f, 0.2f, 1.0f));
                 break;
+            case LootType::Bait: ++zom->bait; sfx("zombie_loot"); add_log("-> "+zom->name+" picks up bait.",ImVec4(.8f,.8f,.4f,1)); clever_throw_bait(idx); break;
             case LootType::WarpBolt:
                 zom->warp_ammo += GameConstants::Loot::EQUIPMENT_AMOUNT;
                 sfx("zombie_loot");
@@ -307,9 +315,29 @@ void GameState::clever_zombie_check_loot_pickup(size_t idx) {
 
 // A tactical policy chooses a useful weapon and direction without consuming
 // gameplay RNG. The existing execution paths resolve actual random outcomes.
+bool GameState::clever_throw_bait(size_t idx){
+    auto& zom=zombies[idx];
+    if(zom->bait>0){
+        int dx=0,dy=0;
+        do {dx=std::uniform_int_distribution<int>(-1,1)(rng);dy=std::uniform_int_distribution<int>(-1,1)(rng);}while(dx==0&&dy==0);
+        const int steps=std::uniform_int_distribution<int>(GameConstants::Weapons::BAIT_MIN_STEPS,GameConstants::Weapons::BAIT_MAX_STEPS)(rng);
+        Position landing=zom->pos;
+        for(int k=1;k<=steps;++k){
+            Position p{zom->pos.x+dx*k,zom->pos.y+dy*k};
+            if(p.x<0||p.y<0||p.x>=width||p.y>=height)break;
+            if(grid[p.x][p.y]!=Terrain::Wall)landing=p;
+        }
+        --zom->bait;
+        bait_flights.push_back({zom->pos,landing});
+        add_log("-> "+zom->name+" randomly throws bait.",ImVec4(.8f,.8f,.4f,1));
+        return true;
+    }
+    return false;
+}
 bool GameState::clever_zombie_use_weapon(size_t idx) {
     if(idx>=zombies.size())return false;
     auto& zom=zombies[idx];
+    if(clever_throw_bait(idx))return true;
     const auto action=ai::chooseCleverAction(*this,idx);
     const int vx=action.direction.x,vy=action.direction.y;
     using ai::CleverWeapon;
@@ -340,7 +368,7 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
                 double chance = std::exp(-((double)(dist - 1) / GameConstants::Weapons::PISTOL_ACCURACY_LAMBDA));
                 std::uniform_real_distribution<double> dc(0.0, 1.0);
                 if (dc(rng) <= chance) {
-                    human.hp = std::max(0, human.hp - GameConstants::Weapons::PISTOL_DAMAGE);
+                    { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Weapons::PISTOL_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
                     floating_texts.push_back({human.pos, -GameConstants::Weapons::PISTOL_DAMAGE, 1.0f, 1.0f});
                     add_log("-> " + zom->name + " pistol round hits Human! -" +
                             std::to_string(GameConstants::Weapons::PISTOL_DAMAGE) + " HP.",
@@ -361,7 +389,7 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
                     double chance = std::exp(-((double)(dist - 1) / GameConstants::Weapons::PISTOL_ACCURACY_LAMBDA));
                     std::uniform_real_distribution<double> dc(0.0, 1.0);
                     if (dc(rng) <= chance) {
-                        zombies[k]->hp -= GameConstants::Weapons::PISTOL_DAMAGE;
+                        { const int oldHp=zombies[k]->hp; zombies[k]->hp -= GameConstants::Weapons::PISTOL_DAMAGE; if(oldHp>0 && zombies[k]->hp<oldHp) sfx(zombies[k]->hp<=0?"zombie_death":"zombie_hurt"); }
                         floating_texts.push_back({zombies[k]->pos, -GameConstants::Weapons::PISTOL_DAMAGE, 1.0f, 1.0f});
                         add_log("-> " + zom->name + " pistol round hits Zombie #" +
                                 std::to_string(k + 1) + "! -1 HP.",
@@ -439,12 +467,12 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
                     zom->pos = {rx, ry};
                     add_log("-> " + zom->name + " shotgun recoil pushes it back 1 tile.", ImVec4(1.0f, 0.5f, 0.0f, 1.0f));
                 } else {
-                    zom->hp = std::max(0, zom->hp - GameConstants::Logic::SHOTGUN_RECOIL_DAMAGE);
+                    { const int oldHp=zom->hp; zom->hp = std::max(0, zom->hp - GameConstants::Logic::SHOTGUN_RECOIL_DAMAGE); if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
                     floating_texts.push_back({zom->pos, -GameConstants::Logic::SHOTGUN_RECOIL_DAMAGE, 1.0f, 1.0f});
                     add_log("-> " + zom->name + " recoil blocked! -1 HP and wall destroyed.", ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
                 }
             } else {
-                zom->hp = std::max(0, zom->hp - GameConstants::Logic::SHOTGUN_RECOIL_DAMAGE);
+                { const int oldHp=zom->hp; zom->hp = std::max(0, zom->hp - GameConstants::Logic::SHOTGUN_RECOIL_DAMAGE); if(oldHp>0 && zom->hp<oldHp) sfx(zom->hp<=0?"zombie_death":"zombie_hurt"); }
                 floating_texts.push_back({zom->pos, -GameConstants::Logic::SHOTGUN_RECOIL_DAMAGE, 1.0f, 1.0f});
                 add_log("-> " + zom->name + " recoil blocked! -1 HP and wall destroyed.", ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
             }
@@ -475,7 +503,7 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
         // Hit human
         for (const auto& cell : active_fx.blast_cells) {
             if (human.hp > 0 && human.pos == cell) {
-                human.hp = std::max(0, human.hp - GameConstants::Weapons::SHOTGUN_DAMAGE);
+                { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Weapons::SHOTGUN_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
                 floating_texts.push_back({human.pos, -GameConstants::Weapons::SHOTGUN_DAMAGE, 1.0f, 1.0f});
                 add_log("-> " + zom->name + " blasts Human with shotgun! -1 HP.",
                         ImVec4(1.0f, 0.4f, 0.4f, 1.0f));
@@ -488,13 +516,13 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
                     if (!blocked) human.pos = {rx, ry};
                     else {
                         // Collision damage
-                        human.hp = std::max(0, human.hp - GameConstants::Logic::HUMAN_ZOMBIE_COLLISION_DAMAGE);
+                        { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Logic::HUMAN_ZOMBIE_COLLISION_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
                         floating_texts.push_back({human.pos, -GameConstants::Logic::HUMAN_ZOMBIE_COLLISION_DAMAGE, 1.0f, 1.0f});
                         add_log("-> Human collision! -" + std::to_string(GameConstants::Logic::HUMAN_ZOMBIE_COLLISION_DAMAGE) + " HP.", ImVec4(1.0f, 0.3f, 0.3f, 1.0f));
                     }
                 } else if (rx >= 0 && rx < width && ry >= 0 && ry < height) {
                     // Wall behind human
-                    human.hp = std::max(0, human.hp - GameConstants::Logic::HUMAN_RECOIL_BLOCKED_DAMAGE);
+                    { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Logic::HUMAN_RECOIL_BLOCKED_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
                     floating_texts.push_back({human.pos, -GameConstants::Logic::HUMAN_RECOIL_BLOCKED_DAMAGE, 1.0f, 1.0f});
                     add_log("-> Human knocked into wall! -" + std::to_string(GameConstants::Logic::HUMAN_RECOIL_BLOCKED_DAMAGE) + " HP.", ImVec4(1.0f, 0.3f, 0.3f, 1.0f));
                 }
@@ -508,7 +536,7 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
             if (k == idx || zombies[k]->hp <= 0) continue;
             for (const auto& cell : active_fx.blast_cells) {
                 if (zombies[k]->pos == cell) {
-                    zombies[k]->hp -= GameConstants::Weapons::SHOTGUN_DAMAGE;
+                    { const int oldHp=zombies[k]->hp; zombies[k]->hp -= GameConstants::Weapons::SHOTGUN_DAMAGE; if(oldHp>0 && zombies[k]->hp<oldHp) sfx(zombies[k]->hp<=0?"zombie_death":"zombie_hurt"); }
                     floating_texts.push_back({zombies[k]->pos, -GameConstants::Weapons::SHOTGUN_DAMAGE, 1.0f, 1.0f});
                     add_log("-> " + zom->name + " shotgun blast hits Zombie #" +
                             std::to_string(k + 1) + "! -1 HP.",
@@ -536,14 +564,14 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
                             if (grid[rx][ry] == Terrain::Fire && !zombies[k]->is_burning)
                                 zombies[k]->is_burning = true;
                         } else {
-                            zombies[k]->hp -= GameConstants::Weapons::SHOTGUN_KNOCKBACK_DAMAGE;
+                            { const int oldHp=zombies[k]->hp; zombies[k]->hp -= GameConstants::Weapons::SHOTGUN_KNOCKBACK_DAMAGE; if(oldHp>0 && zombies[k]->hp<oldHp) sfx(zombies[k]->hp<=0?"zombie_death":"zombie_hurt"); }
                             floating_texts.push_back({zombies[k]->pos, -GameConstants::Weapons::SHOTGUN_KNOCKBACK_DAMAGE, 1.0f, 1.0f});
                             add_log("-> Zombie #" + std::to_string(k + 1) + " collision! -1 HP.", ImVec4(1.0f, 0.4f, 0.4f, 1.0f));
                             if (zombies[k]->hp <= 0 && zombies[k]->type == ZombieType::Exploding)
                                 queue_explosion(zombies[k]->pos.x, zombies[k]->pos.y, true);
                         }
                     } else if (rx >= 0 && rx < width && ry >= 0 && ry < height) {
-                        zombies[k]->hp -= GameConstants::Weapons::SHOTGUN_KNOCKBACK_DAMAGE;
+                        { const int oldHp=zombies[k]->hp; zombies[k]->hp -= GameConstants::Weapons::SHOTGUN_KNOCKBACK_DAMAGE; if(oldHp>0 && zombies[k]->hp<oldHp) sfx(zombies[k]->hp<=0?"zombie_death":"zombie_hurt"); }
                         floating_texts.push_back({zombies[k]->pos, -GameConstants::Weapons::SHOTGUN_KNOCKBACK_DAMAGE, 1.0f, 1.0f});
                         add_log("-> Zombie #" + std::to_string(k + 1) + " knocked into wall! -1 HP.", ImVec4(1.0f, 0.4f, 0.4f, 1.0f));
                         if (zombies[k]->hp <= 0 && zombies[k]->type == ZombieType::Exploding)
@@ -626,7 +654,7 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
                     add_log("-> " + zom->name + " molotov unfreezes Human! No fire spread.",
                             ImVec4(0.4f, 0.8f, 1.0f, 1.0f));
                 } else {
-                    human.hp = std::max(0, human.hp - GameConstants::Weapons::MOLOTOV_IMPACT_DAMAGE);
+                    { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Weapons::MOLOTOV_IMPACT_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
                     floating_texts.push_back({human.pos, -GameConstants::Weapons::MOLOTOV_IMPACT_DAMAGE, 1.0f, 1.0f});
                     add_log("-> " + zom->name + " molotov hits Human directly! -1 HP.",
                             ImVec4(1.0f, 0.3f, 0.3f, 1.0f));
@@ -647,7 +675,7 @@ bool GameState::clever_zombie_use_weapon(size_t idx) {
                                 std::to_string(k + 1) + "! No fire spread.",
                                 ImVec4(0.4f, 0.8f, 1.0f, 1.0f));
                     } else {
-                        zombies[k]->hp -= GameConstants::Weapons::MOLOTOV_IMPACT_DAMAGE;
+                        { const int oldHp=zombies[k]->hp; zombies[k]->hp -= GameConstants::Weapons::MOLOTOV_IMPACT_DAMAGE; if(oldHp>0 && zombies[k]->hp<oldHp) sfx(zombies[k]->hp<=0?"zombie_death":"zombie_hurt"); }
                         floating_texts.push_back({zombies[k]->pos, -GameConstants::Weapons::MOLOTOV_IMPACT_DAMAGE, 1.0f, 1.0f});
                         add_log("-> " + zom->name + " molotov hits Zombie #" +
                                 std::to_string(k + 1) + "! -1 HP.",

@@ -17,6 +17,7 @@ def main():
         "victory_theme_ogg": "music/victory_theme.ogg",
         "defeat_theme_ogg": "music/defeat_theme_fixed.ogg",
         "font_noto_bold_ttf": "fonts/NotoSans-Bold.ttf",
+        "zomchess_icon_png": "icons/zomchess.png",
     }
     with source.open("w", encoding="utf-8", newline="\n") as out:
         out.write('// Generated from canonical assets; do not edit.\n#include "EmbeddedAssets.h"\n')

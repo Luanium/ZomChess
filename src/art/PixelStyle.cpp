@@ -242,6 +242,43 @@ void icon(Canvas& c,Sprite s,int f,const Palette& p) {
         c.rect(7,9,4,1,hi);if(s==Sprite::Health)c.rect(8,8,1,3,hi);break;
     case Sprite::PistolAmmo: case Sprite::ShotgunAmmo:
         for(int i=0;i<3;++i){int x=2+i*4;outlined(c,x,4,4,10,s==Sprite::PistolAmmo?gold:p.blood,p);c.rect(x+1,2,2,3,metal);c.rect(x+1,12,2,1,hi);}break;
+    case Sprite::Bait:
+        c.rect(1,6,12,7,ink);c.rect(3,4,9,10,ink);c.rect(3,6,8,6,p.blood);
+        c.rect(4,5,6,2,p.skin);c.rect(3,8,2,3,p.skin);c.rect(7,8,3,2,p.skin);
+        c.rect(11,8,3,2,hi);c.rect(13,7,2,4,hi);break;
+    case Sprite::Airstrike:
+        outlined(c,3,5,10,10,metal,p);c.rect(4,6,8,4,ink);c.rect(5,7,6,2,p.accent);
+        c.rect(5,11,6,1,hi);c.rect(5,13,2,1,ink);c.rect(9,13,2,1,ink);
+        c.rect(4,1,2,5,metal);c.line(8,3,10,1,hi);c.line(10,4,14,2,hi);break;
+    case Sprite::Reflex:
+        c.line(2,13,12,3,ink);c.line(3,12,13,2,hi);c.line(4,12,13,3,metal);
+        c.rect(2,11,4,4,gold);c.line(2,9,7,14,ink);
+        c.line(1,1,5,1,gold);c.line(5,1,3,5,gold);c.line(3,5,7,5,gold);c.line(7,5,2,9,gold);break;
+    case Sprite::Burned:
+        c.rect(4,8,8,6,p.blood);c.rect(6,4,5,9,p.flame);c.rect(8,1,2,6,p.flame);
+        c.rect(3,6,3,6,p.flame);c.rect(6,9,4,5,gold);c.rect(7,11,2,3,hi);break;
+    case Sprite::Frozen:
+        c.line(8,1,8,14,p.frost);c.line(2,4,14,11,p.frost);c.line(2,11,14,4,p.frost);
+        c.line(5,2,8,5,hi);c.line(11,2,8,5,hi);c.line(5,13,8,10,hi);c.line(11,13,8,10,hi);c.rect(7,7,3,3,hi);break;
+    case Sprite::Paralyzed:
+        c.rect(6,1,6,3,gold);c.rect(4,4,6,4,gold);c.rect(7,7,6,3,gold);c.rect(6,10,4,3,gold);c.rect(5,13,2,2,gold);break;
+    case Sprite::WeatherClear: case Sprite::WeatherHeat:
+        c.rect(5,5,6,6,gold);c.rect(6,4,4,8,gold);c.rect(4,6,8,4,gold);
+        c.rect(7,1,2,2,gold);c.rect(7,13,2,2,gold);c.rect(1,7,2,2,gold);c.rect(13,7,2,2,gold);
+        c.dot(3,3,gold);c.dot(12,3,gold);c.dot(3,12,gold);c.dot(12,12,gold);
+        if(s==Sprite::WeatherHeat){c.rect(6,5,4,6,p.flame);c.line(1,14,4,12,p.flame);c.line(11,14,14,12,p.flame);}break;
+    case Sprite::WeatherWind:
+        c.line(1,4,11,4,hi);c.line(11,4,13,2,hi);c.line(13,2,11,1,hi);
+        c.line(1,8,14,8,p.frost);c.line(2,12,10,12,hi);c.line(10,12,12,14,hi);c.line(12,14,14,13,hi);break;
+    case Sprite::WeatherRain: case Sprite::WeatherCloud: case Sprite::WeatherLightning: case Sprite::WeatherSnow:
+        {Color cloud=s==Sprite::WeatherCloud?shade(metal,-45):metal;
+        c.rect(2,5,12,5,ink);c.rect(4,2,7,7,ink);c.rect(3,5,10,4,cloud);c.rect(5,3,5,4,cloud);c.rect(5,3,4,1,hi);
+        if(s==Sprite::WeatherRain){for(int x:{4,8,12})c.line(x,11,x-2,14,p.frost);}
+        if(s==Sprite::WeatherLightning){c.rect(8,9,3,2,gold);c.rect(6,11,5,2,gold);c.line(8,12,5,15,gold);}
+        if(s==Sprite::WeatherSnow){for(int x:{3,8,13}){c.line(x-1,12,x+1,12,hi);c.line(x,11,x,13,hi);}}
+        }break;
+    case Sprite::WeatherUnknown:
+        c.rect(5,2,6,2,metal);c.rect(10,4,2,3,metal);c.rect(7,7,4,2,metal);c.rect(7,9,2,2,metal);c.rect(7,13,2,2,hi);break;
     case Sprite::Junk:
         outlined(c,3,4,10,9,metal,p);c.line(4,5,11,11,ink);c.line(4,11,11,5,ink);break;
     default:break;
@@ -274,7 +311,7 @@ constexpr std::array<const Style*,2> styles{&wasteland,&contrast};
 }
 const Style& style(std::string_view name) {
     for(const auto* candidate:styles) if(candidate->name==name)return *candidate;
-    return *styles.front();
+    return contrast;
 }
 const Style& nextStyle(std::string_view name) {
     for(size_t i=0;i<styles.size();++i)
@@ -288,6 +325,6 @@ Sprite terrain(Terrain t) {
     switch(t){case Terrain::Water:return Sprite::Water;case Terrain::Wall:return Sprite::Wall;case Terrain::Fire:return Sprite::Fire;case Terrain::Forest:return Sprite::Forest;case Terrain::Ice:return Sprite::Ice;default:return Sprite::Dirt;}
 }
 Sprite loot(LootType t) {
-    switch(t){case LootType::HealthPotion:return Sprite::Health;case LootType::StaminaPotion:return Sprite::Stamina;case LootType::PistolAmmo:return Sprite::PistolAmmo;case LootType::ShotgunAmmo:return Sprite::ShotgunAmmo;case LootType::WarpBolt:return Sprite::Warp;case LootType::Grenade:return Sprite::Grenade;case LootType::Molotov:return Sprite::Molotov;case LootType::Mine:return Sprite::Mine;default:return Sprite::Junk;}
+    switch(t){case LootType::Bait:return Sprite::Bait;case LootType::HealthPotion:return Sprite::Health;case LootType::StaminaPotion:return Sprite::Stamina;case LootType::PistolAmmo:return Sprite::PistolAmmo;case LootType::ShotgunAmmo:return Sprite::ShotgunAmmo;case LootType::WarpBolt:return Sprite::Warp;case LootType::Grenade:return Sprite::Grenade;case LootType::Molotov:return Sprite::Molotov;case LootType::Mine:return Sprite::Mine;default:return Sprite::Junk;}
 }
 } // namespace art

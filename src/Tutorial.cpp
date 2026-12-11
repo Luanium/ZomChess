@@ -22,13 +22,19 @@ constexpr std::array<LessonInfo,static_cast<int>(Lesson::Count)> lessons{{
      "End Turn twice and watch the zombie navigate the wall.","The gold overlay shows scent strength for training only. Try moving to change the scent source."},
     {"09 / Environment","Weather can change terrain and combat: rain, wind, lightning, heat, dark clouds and blizzards.",
      "End Turn and observe a guaranteed rain event.","Rain can extinguish fire and transform terrain. Outside training, weather is probabilistic."},
-    {"10 / Field exercise","Clever uses gear; Fast moves twice; Exploder detonates; Vampire heals; Sick spreads disease; Corruptor clones.",
-     "Survive two full turns or eliminate every infected.","Use any available tools. Keep HP above zero and plan around the turn limit."}
+    {"10 / Decoy","Bait emits twice your scent and persists until eaten or destroyed. Clever infected throw collected bait immediately.",
+     "Throw a Bait in any direction and wait for it to land.","Costs 1 stamina. Range is random, 1-6 tiles. Use decoys to divert the horde."},
+    {"11 / Reflex defense","Reflex Stab automatically strikes a newly approaching zombie before its attack if you have stamina.",
+     "Enable Reflex, then End Turn with stamina remaining.","Each automatic strike costs 1 stamina. Already adjacent enemies do not trigger it."},
+    {"12 / Air support","Airstrike targets a 5x5 area automatically and arrives at an uncertain phase boundary.",
+     "Call Airstrike, then End Turn until the bomb lands.","Costs 1 stamina; cooldown 5 turns. Wind shifts the bomb two tiles; darkness obscures targeting. Friendly fire is possible."},
+    {"13 / Field exercise","Clever uses gear; Fast moves twice; Exploder detonates; Vampire heals; Sick spreads disease; Corruptor clones.",
+     "Survive two full turns or eliminate every infected.","Use any tools. Forecasts can be wrong. Battle History reviews events; Export .zom saves a stable Human turn."}
 }};
 constexpr Position home{5,7};
 bool settled(const GameState& s){
     return s.active_fx.type==FXType::None&&s.attack_animations.empty()&&s.explosion_queue.empty()&&
-           !s.ice_slide_animation.active&&s.wind_push_animations.empty();
+           !s.ice_slide_animation.active&&s.wind_push_animations.empty()&&s.bait_flights.empty()&&s.airstrike_flyover_remaining<=0;
 }
 }
 
@@ -68,8 +74,11 @@ void Session::load(GameState& s,Lesson next){
             c.enable_environment=true;
             c.env_prob_clear=c.env_prob_wind=c.env_prob_clouds=c.env_prob_lightning=c.env_prob_heatwave=c.env_prob_blizzard=0;
             c.env_prob_rain=100;c.custom_grid[6][7]=Terrain::Fire;break;
+        case Lesson::Bait:c.bait=2;break;
+        case Lesson::Reflex:c.custom_zombie_spawns={{{7,7},ZombieType::Clever},{{13,13},ZombieType::Clever}};break;
+        case Lesson::Airstrike:c.human_hp=20;spawn({11,11},ZombieType::Vampire);spawn({12,11},ZombieType::Vampire);break;
         case Lesson::Finish:
-            c.pistol_ammo=6;c.shotgun_ammo=4;c.grenades=2;c.molotovs=2;c.mines=2;c.warp_charges=2;
+            c.bait=2;c.pistol_ammo=6;c.shotgun_ammo=4;c.grenades=2;c.molotovs=2;c.mines=2;c.warp_charges=2;
             c.custom_zombie_spawns.clear();
             spawn({10,4},ZombieType::Clever);spawn({12,7},ZombieType::Fast);
             spawn({10,10},ZombieType::Exploding);spawn({3,12},ZombieType::Vampire);
@@ -85,6 +94,7 @@ void Session::load(GameState& s,Lesson next){
     s.human_sick_stamina_penalty=false;
     if(lesson==Lesson::Loot){s.human.hp=8;s.loot_drops.push_back({{6,7},LootType::HealthPotion,0});}
     if(lesson==Lesson::Ice)s.human.is_frozen=true;
+    if(lesson==Lesson::Reflex)s.reflex_enabled=false;
     if(lesson==Lesson::Weather)s.fire_cells.push_back({{6,7},3});
     s.add_log("[TRAINING] "+std::string(info(lesson).objective));
 }
@@ -92,7 +102,7 @@ bool Session::objectiveMet(const GameState& s) const {
     if(s.human.hp<=0||s.game_over||!settled(s))return false;
     switch(lesson){
         case Lesson::Move:return s.human.pos==Position{6,7};
-        case Lesson::Loot:return s.human.hp>=10&&s.loot_drops.empty();
+        case Lesson::Loot:return s.human.hp>=9&&s.loot_drops.empty();
         case Lesson::Knife:return s.game_won;
         case Lesson::Guns:return s.human.pistol_ammo<3&&s.human.shotgun_ammo<3;
         case Lesson::Explosives:return s.human.grenades<2&&s.human.molotovs<2&&s.human.mines<2&&s.current_turn>=2&&s.phase==TurnPhase::HumanTurn;
@@ -100,6 +110,9 @@ bool Session::objectiveMet(const GameState& s) const {
         case Lesson::Warp:return s.human.warp_ammo==0&&s.human.pos==Position{14,7};
         case Lesson::Scent:return s.current_turn>=3&&s.phase==TurnPhase::HumanTurn;
         case Lesson::Weather:return s.current_turn>=2&&s.phase==TurnPhase::HumanTurn;
+        case Lesson::Bait:return s.human.bait<2&&!s.baits.empty();
+        case Lesson::Reflex:return s.reflex_enabled&&s.current_turn>=2&&s.phase==TurnPhase::HumanTurn;
+        case Lesson::Airstrike:return s.airstrike_calls>0&&s.airstrike_boundary<0&&!s.airstrike_impact_pending;
         case Lesson::Finish:return s.game_won||(s.current_turn>=3&&s.phase==TurnPhase::HumanTurn);
         default:return false;
     }

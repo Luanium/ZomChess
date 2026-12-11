@@ -107,7 +107,7 @@ void GameState::apply_windstorm(int dx, int dy) {
         auto& ld = loot_drops[li];
         if (ld.frozen_under_ice) continue;
         Position l_target{ld.pos.x + dx, ld.pos.y + dy};
-        if (!is_blocking_cell(l_target.x, l_target.y)) {
+        if (l_target.x>=0 && l_target.x<width && l_target.y>=0 && l_target.y<height) {
             Position before = ld.pos;
             ld.pos = l_target;
             wind_push_animations.push_back({false, 0, true, li, false, 0, before, l_target, 0.0f, GameConstants::Timing::WIND_PUSH_DURATION});
@@ -420,8 +420,7 @@ void GameState::apply_lightning_strike() {
         }
 
         if (human.hp > 0 && human.pos == strike) {
-            human.hp = std::max(0, human.hp - GameConstants::Environment::LIGHTNING_HP_DAMAGE);
-            sfx("human_pain");
+            { const int oldHp=human.hp; human.hp = std::max(0, human.hp - GameConstants::Environment::LIGHTNING_HP_DAMAGE); if(oldHp>0 && human.hp<oldHp) sfx(human.hp<=0?"human_death":"human_pain"); }
             floating_texts.push_back({human.pos, -GameConstants::Environment::LIGHTNING_HP_DAMAGE, 1.0f, 1.0f});
             add_log("-> Human is struck by lightning! -" + std::to_string(GameConstants::Environment::LIGHTNING_HP_DAMAGE) + " HP.", ImVec4(1.0f, 0.25f, 0.25f, 1.0f));
             // Direct strike on the struck cell unfreezes the entity
@@ -433,7 +432,7 @@ void GameState::apply_lightning_strike() {
         }
         for (auto& z : zombies) {
             if (z->hp > 0 && z->pos == strike) {
-                z->hp -= GameConstants::Environment::LIGHTNING_HP_DAMAGE;
+                { const int oldHp=z->hp; z->hp -= GameConstants::Environment::LIGHTNING_HP_DAMAGE; if(oldHp>0 && z->hp<oldHp) sfx(z->hp<=0?"zombie_death":"zombie_hurt"); }
                 floating_texts.push_back({z->pos, -GameConstants::Environment::LIGHTNING_HP_DAMAGE, 1.0f, 1.0f});
                 add_log("-> " + z->name + " is struck by lightning! -" + std::to_string(GameConstants::Environment::LIGHTNING_HP_DAMAGE) + " HP.", ImVec4(1.0f, 0.75f, 0.2f, 1.0f));
                 // Direct strike on the struck cell unfreezes the entity
@@ -826,7 +825,7 @@ void GameState::finish_environment_phase() {
         if (active_config.fixed_stamina) {
             human.stamina = human.is_paralyzed ? 0 : active_config.initial_stamina;
         } else {
-            human.stamina = human.is_paralyzed ? 0 : dist_stam(rng);
+            human.stamina = human.is_paralyzed ? 0 : std::min(GameConstants::Defaults::STAMINA_REGEN_MAX, human.stamina + dist_stam(rng));
         }
         if (human.is_paralyzed) {
             add_log("[SHOCK] Human is paralyzed this turn and cannot act.", ImVec4(0.45f, 0.9f, 1.0f, 1.0f));
@@ -892,6 +891,7 @@ void GameState::update_environment_logic(float dt) {
         return;
     }
     
+    if(resolve_airstrike(2)) return;
     finish_environment_phase();
 }
 

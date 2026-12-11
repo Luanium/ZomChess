@@ -12,6 +12,7 @@ struct Human {
     int pistol_ammo = GameConstants::Defaults::HUMAN_DEFAULT_PISTOL_AMMO;
     int shotgun_ammo = GameConstants::Defaults::HUMAN_DEFAULT_SHOTGUN_AMMO;
     int grenades = GameConstants::Defaults::HUMAN_DEFAULT_GRENADES;
+    int bait = 0;
     int mines = GameConstants::Defaults::HUMAN_DEFAULT_MINES;
     int molotovs = GameConstants::Defaults::HUMAN_DEFAULT_MOLOTOVS; 
     int warp_ammo = GameConstants::Defaults::HUMAN_DEFAULT_WARP_AMMO;
@@ -44,6 +45,7 @@ public:
     int molotovs      = 0;
     int mines         = 0;
     int warp_ammo     = 0;
+    int bait = 0;
     std::vector<Position> planted_mines;
     ai::ScentMemory scent; // Per-zombie learned obstacle and exploration history.
     bool extra_turn   = false; // Stamina potion grants one extra full turn

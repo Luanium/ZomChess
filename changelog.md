@@ -1,3 +1,91 @@
+# v4.0.0 — 2026-12-11
+
+- Simplify zombie phase cue to one short percussion note; increase zombie step interval from 0.35 to 0.42 seconds and pre-attack delay from 0.20 to 0.25 seconds for readability.
+
+- Restore unchanged music volume across phases; replace the swept bass pulse with two short pitched percussion notes at reduced gain.
+
+- Improve zombie turn indicator audibility: normalize pulse peak to 95%, use full playback gain, raise pitch and repeat more frequently; temporarily duck music by 12 dB during the zombie phase.
+
+- Increase zombie turn pulse source amplitude from 0.24 to 0.85 and add upper harmonics for audibility on small speakers.
+
+- Replace zombie vocal ambience with a distinct double bass-drum turn indicator; remove unused throat-clearing assets.
+
+- Replace synthetic throat noises with two natural CC0 throat-clearing recordings; schedule individual quiet cues with random 3.5–6.5-second gaps rather than a continuous loop.
+
+- Replace frightening recorded moans with sparse, short throat-clearing cues separated by several seconds of silence.
+
+- Replace synthesized zombie ambience with embedded human-performed undead moans (AntumDeluge, CC0), slowed and level-matched.
+
+- Raise zombie phase ambience gain from 70% to 100% of the SFX volume.
+
+- Raise zombie ambience gain to 70%; remove obsolete audio generators, unused slider renderer and superseded Clever scoring constants.
+
+- Fine-tune zombie audio: raise ambience gain from 35% to 45% and halve hurt/death sample amplitude.
+
+- Update Credits with GNU AGPL v3 license and clickable GitHub repository link.
+- Adjust Mine loot to 4% and Warp Bolt to 1%; other probabilities unchanged.
+
+## Difficulty and training
+
+- Five editable Quick Play presets (Easy, Normal, Hard, Nightmare, Unfair); Launch Game starts the reviewed configuration. Update batch bot modes.
+- Add Bait, Reflex and Airstrike tutorial lessons; update field exercise, manual and concise bilingual README.
+- Replace noisy zombie voices with low voiced animal-like growls.
+
+## Exact challenge snapshots
+
+- Place the Bait slider on its own full-width row below Mines.
+
+- Add Bait starting inventory slider (0–5). Export generated maps and stable in-game Human-turn snapshots as .zom format 2, including terrain, actors, equipment, status, turn, mines, fire, loot, bait, grenade fuses and zombie memory. Import legacy configuration files; reroll future weather using saved probabilities.
+- Add Export .zom in the control panel; native exports open a modal file browser for folder and filename selection.
+
+## Presentation polish
+
+- Replace buzzing zombie phase ambience with quiet unvoiced throat airflow, steady loudness and a 24-second texture; reduce gain to 35% of SFX volume.
+
+- Slow zombie ambience to intermittent human-like raspy moans with breathing gaps; reduce ambience gain to 72% of SFX volume.
+
+- Rework zombie growls with dry breath noise and broad throat resonances; raise phase ambience to full SFX volume.
+
+- Replace pitched journal typing sounds with short mechanical keyboard clacks.
+
+- Unify Hub custom settings with the in-game sprite atlas for terrain, weapons, zombie types and weather.
+
+- Slow startup typing, alternate terminal commands and outputs, extend splash to 15 seconds, and add hesitant journal typing with keyboard SFX.
+
+- Add sequential character-by-character terminal and survivor journal animations, with an unfinished final line and blinking cursor.
+
+- Move startup radar to the right and add animated terminal on the left; world briefing now waits for input. Remove zombie footsteps, sustain shared crowd ambience throughout the zombie phase and redesign injury/death vocal synthesis.
+
+- Replace the old splash with Tactical Outbreak, embedded ZC logo and animated radar; add a skippable post-apocalyptic world briefing before the Hub. Share the presentation between native and web source paths.
+
+- Add synthesized zombie phase groans, shuffling footsteps, injury/death voices and revised Human boot footsteps; trigger voices on HP transitions.
+
+- Use the exact ZomChess title in the Hub; move compact audio/palette toggles to the lower-right HUD and add prominent current-weather and forecast cards with pixel-art weather icons.
+
+- Animate Human and Clever bait throws with a parabolic spinning projectile and activate scent on landing. Expand HUD spacing, action buttons, stats and legends to use the full panel height.
+
+- Highlight turn, health and stamina; replace live log with turn summary and paused battle history; restyle modal panels and redraw action/status sprites.
+
+- Add Bait, Airstrike and Reflex sprites, enlarge and align weather labels, and separate Status from Terrain. Clever zombies immediately throw collected bait in a random direction (1–6 tiles), activating normal scent; snapshots preserve their bait inventory.
+
+- Replace undead knight icon with angular ZC monogram; default to Contrast board palette with in-game checkbox (F6 remains available). Restyle in-game command panel to match the Hub, with separated status, actions, legends and combat log.
+
+- Redesign Hub with a muted tactical-survival palette, grouped quick-play and challenge controls, clearer custom setup sections and slider values, and modal/scroll input guards.
+
+- Add embedded undead knight pixel-art window icon, optional Linux desktop launcher and Windows/macOS icon resources, angular branched blue-white lightning and swept-wing twin-tail fighter shadow.
+
+## Human actions
+
+- Add a 2.8-second aircraft shadow flyover and synthesized approaching/receding engine sound; aircraft follows the map-center-to-target line from the opposite edge, releases a visible falling bomb over the original aim tile, and exits beyond the target. Wind animates the bomb drifting two tiles (clamped at map edges) to the actual impact. Phase progression waits for the flyover.
+
+- Rebalance loot: junk 40%, bait 5%, pistol 12%, stamina 10%, health 10%, shotgun 8%, grenade 6%, Molotov 4%, mine 4%, Warp Bolt 1%. Clever weapon aiming now uses noisy local scent and guessed range, not exact Human coordinates.
+
+- Add bait loot (5%, replacing junk), thrown for one stamina in a chosen direction at random range 1–6; twice human scent until eaten or destroyed. Add air support and reflex toggle in a fourth action column.
+
+## Standalone native distribution and consistent fonts
+
+- Stage raw Linux and Windows executables and a read-only macOS DMG, without separate manual or license files. Use the embedded Noto Sans font on all platforms instead of Linux-only font paths.
+
 ## Native CI compatibility fixes
 
 - Replace nonstandard C compound literals with standard C++ initialization for MSVC. Correct macOS universal architecture verification and update CI actions to Node 24 versions.
@@ -243,3 +331,7 @@
 
 ## UI:
 - Fix `B = Burn` to `B = Burned` in legend
+
+## Gameplay changes (partial)
+
+- Carry unused stamina into random regeneration, capped at six; fixed-stamina mode unchanged. Health potion restores one HP. Add initial reflex stab implementation and toggle.

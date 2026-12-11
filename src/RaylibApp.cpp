@@ -73,31 +73,18 @@ EM_JS(void, js_open_file_picker, (), {
 Font RaylibApp::loadGameFont() {
     InitWindow(1400, 654, "ZomChess");
     SetTargetFPS(60);
-
-#ifdef __EMSCRIPTEN__
-    // On WASM: load only printable ASCII (codepoints 32-126) to keep the
-    // font texture atlas small enough for WebGL (max 4096x4096).
-    // NotoSans has 2000+ glyphs — loading all of them creates an atlas that
-    // exceeds WebGL texture limits on many devices.
-    Font gameFont;
-    {
-        int cp_count = 95; // ' ' (32) through '~' (126)
-        int codepoints[95];
-        for (int i = 0; i < cp_count; i++) codepoints[i] = 32 + i;
-        gameFont = LoadFontFromMemory(".ttf",
-                       font_noto_bold_ttf, (int)font_noto_bold_ttf_len,
-                       32, codepoints, cp_count);
-    }
-    if (gameFont.texture.id == 0) gameFont = GetFontDefault();
-#else
-    Font gameFont = LoadFontEx("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32, nullptr, 0);
-    if (gameFont.texture.id == 0) {
-        gameFont = LoadFontEx("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", 32, nullptr, 0);
-    }
-    if (gameFont.texture.id == 0) {
-        gameFont = GetFontDefault();
-    }
+#ifndef __EMSCRIPTEN__
+    Image icon=LoadImageFromMemory(".png",zomchess_icon_png,static_cast<int>(zomchess_icon_png_len));
+    if(icon.data){SetWindowIcon(icon);UnloadImage(icon);}
 #endif
+
+
+    // Use the same embedded font on every platform, without system paths.
+    int codepoints[95];
+    for (int i = 0; i < 95; ++i) codepoints[i] = 32 + i;
+    Font gameFont = LoadFontFromMemory(".ttf", font_noto_bold_ttf,
+        static_cast<int>(font_noto_bold_ttf_len), 32, codepoints, 95);
+    if (gameFont.texture.id == 0) gameFont = GetFontDefault();
     SetTextureFilter(gameFont.texture, TEXTURE_FILTER_BILINEAR);
 
 #ifndef __EMSCRIPTEN__
@@ -110,7 +97,7 @@ Font RaylibApp::loadGameFont() {
 
 RaylibApp::RaylibApp() : gameFont(loadGameFont()) {
     const char* artName = std::getenv("ZOMCHESS_ART_STYLE");
-    boardArt.init(art::style(artName ? artName : "wasteland"));
+    boardArt.init(art::style(artName ? artName : "contrast"));
 #ifdef __EMSCRIPTEN__
     initWebSplash();
 #endif
@@ -146,21 +133,6 @@ void RaylibApp::centerViewOnHuman() {
     viewX = std::max(0, std::min(state.human.pos.x - VIEW_CELLS / 2, maxVX));
     viewY = std::max(0, std::min(state.human.pos.y - VIEW_CELLS / 2, maxVY));
 }
-void RaylibApp::drawSlider(const char* label, int* val, int minV, int maxV, float y, Color barColor) {
-    DrawText(TextFormat("%s: %d", label, *val), (int)sliderX, (int)y, 16, RAYWHITE);
-    Rectangle track = { sliderX, y + 22, sliderW, 8 };
-    DrawRectangleRounded(track, 0.5f, 4, Color{40,40,40,255});
-    float pct = (float)(*val - minV) / (float)(maxV - minV);
-    Rectangle fill = { sliderX, y + 22, sliderW * pct, 8 };
-    DrawRectangleRounded(fill, 0.5f, 4, barColor);
-    float knobX = sliderX + sliderW * pct;
-    DrawCircle((int)knobX, (int)(y + 26), 6.0f, RAYWHITE);
-    if (mouseDown && CheckCollisionPointRec(mouse, Rectangle{sliderX - 10, y, sliderW + 20, 36})) {
-        float p = (mouse.x - sliderX) / sliderW;
-        p = std::max(0.0f, std::min(1.0f, p));
-        *val = minV + (int)std::round(p * (maxV - minV));
-    }
-}
 #ifndef __EMSCRIPTEN__
 std::string RaylibApp::resolveGuidePath() {
     // 1. Next to the binary (normal installed / build-output location)
@@ -176,7 +148,11 @@ void RaylibApp::frame() {
         bool closeRequested = WindowShouldClose();
         float dtSeconds = GetFrameTime();
         AudioManager::getInstance().updateMusic();
-        if(IsKeyPressed(KEY_F6)) boardArt.init(art::nextStyle(boardArt.name()));
+        if(state.current_scene!=GameScene::Playing)AudioManager::getInstance().updateZombieAmbience(false);
+        if(paletteTogglePending||IsKeyPressed(KEY_F6)){
+            paletteTogglePending=false;
+            boardArt.init(art::nextStyle(boardArt.name()));
+        }
 
 #ifdef __EMSCRIPTEN__
         // Poll for pending file import from JS file-picker callback
@@ -235,20 +211,38 @@ void RaylibApp::frame() {
 #endif
     if (state.current_scene == GameScene::MainMenu) { mainMenu(dtSeconds); return; }
     if (state.current_scene == GameScene::MapEditor) { mapEditor(); return; }
-    const bool tutorialConsumed=training.active&&handleTutorialInput();
+    bool fileModal=showHistory;
+    if(showHistory&&IsKeyPressed(KEY_ESCAPE)){showHistory=false;mouseClicked=false;}
+    if(mouseClicked&&!showGuide&&!showConfirmExitGame&&!showConfirmReturnHub&&!showHistory&&CheckCollisionPointRec(mouse,historyBtn)){showHistory=true;historyScroll=0;fileModal=true;mouseClicked=false;}
+#ifndef __EMSCRIPTEN__
+    fileModal=fileModal||saveBrowser.is_open;
+    if(fileModal && IsKeyPressed(KEY_ESCAPE)){saveBrowser.is_open=false;mouseClicked=false;}
+#endif
+    const bool tutorialConsumed=!fileModal&&training.active&&handleTutorialInput();
     if(state.current_scene!=GameScene::Playing)return;
-    if(!tutorialConsumed)handlePlayingInput();
-    state.advance_frame(dtSeconds, showConfirmReturnHub || showConfirmExitGame || (training.active&&training.complete));
-    if(training.active)training.update(state);
+    if(!tutorialConsumed&&!fileModal)handlePlayingInput();
+#ifndef __EMSCRIPTEN__
+    fileModal=fileModal||saveBrowser.is_open;
+#endif
+    if(!fileModal)state.advance_frame(dtSeconds, showConfirmReturnHub || showConfirmExitGame || (training.active&&training.complete));
+    if(training.active&&!fileModal)training.update(state);
+    AudioManager::getInstance().updateZombieAmbience(
+        state.current_scene==GameScene::Playing&&state.phase==TurnPhase::ZombieAnimating
+        &&state.sfx_enabled&&!state.game_over&&!state.game_won&&!fileModal
+        &&!showGuide&&!showConfirmReturnHub&&!showConfirmExitGame&&!(training.active&&training.complete));
     BeginDrawing();
-    ClearBackground({22,23,25,255});
+    ClearBackground({17,21,19,255});
     renderBoard();
     if(training.active)renderTutorialBoard();
     renderEffects();
     renderScrollbars();
     renderPanel();
     if(training.active)renderTutorial();
-    renderOverlays();
+    if(showHistory)renderHistory();
+    else renderOverlays();
+#ifndef __EMSCRIPTEN__
+    drawFileBrowser(saveBrowser,"Export Current Game (.zom)");
+#endif
     EndDrawing();
 #ifdef __EMSCRIPTEN__
     if (shouldQuit) emscripten_cancel_main_loop();

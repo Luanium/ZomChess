@@ -1,4 +1,5 @@
 #include "RaylibAudioManagerReal.h"
+#include "GameConstants.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -38,18 +39,138 @@ static Sound bufferToSound(const std::vector<float>& samples) {
     return s;
 }
 
+static Sound makeAirstrikeFlyover() {
+    constexpr float dur=GameConstants::Presentation::AIRSTRIKE_FLYOVER_SECONDS;
+    std::vector<float> samples(static_cast<size_t>(dur*SAMPLE_RATE));
+    std::mt19937 rng(804);
+    float phase=0.f, low=0.f, mid=0.f;
+    for(size_t i=0;i<samples.size();++i){
+        float t=float(i)/SAMPLE_RATE, u=t/dur;
+        float offset=(u-.5f)*5.f;
+        float gain=1.f/(1.f+offset*offset);
+        float fade=std::min(1.f,std::min(u*10.f,(1.f-u)*10.f));
+        // Doppler pitch falls continuously as the aircraft passes overhead.
+        float doppler=1.f-.24f*std::tanh((u-.5f)*9.f);
+        phase+=2.f*PI*105.f*doppler/SAMPLE_RATE;
+        float noise=noisef(rng);
+        low+=.035f*(noise-low);
+        mid+=.18f*(noise-mid);
+        float turbine=.22f*std::sin(phase)+.12f*std::sin(phase*2.f)+.07f*std::sin(phase*5.f);
+        float roar=.75f*low+.42f*mid+.07f*noise;
+        samples[i]=(turbine+roar)*gain*fade*(.9f+.1f*std::sin(phase*.11f));
+    }
+    return bufferToSound(samples);
+}
+
 static Sound makeFootstep() {
-    std::mt19937 rng(42);
-    float dur = 0.12f; int n = (int)(dur * SAMPLE_RATE);
-    std::vector<float> s(n);
-    for (int i = 0; i < n; ++i) {
-        float t = (float)i / SAMPLE_RATE;
-        float env = std::exp(-t * 40.f);
-        float thud = std::sin(2.f * PI * 120.f * t) * 0.5f + noisef(rng) * 0.5f;
-        s[i] = thud * env * 0.6f;
+    constexpr float dur=.19f;
+    std::vector<float> s(size_t(dur*SAMPLE_RATE));
+    std::mt19937 rng(842);
+    float low=0,mid=0;
+    for(size_t i=0;i<s.size();++i){
+        float t=float(i)/SAMPLE_RATE,n=noisef(rng);
+        low+=.035f*(n-low);mid+=.22f*(n-mid);
+        float heel=std::exp(-t*48)*(.42f*std::sin(2*PI*105*t)+.7f*low);
+        float toe=t>.065f?std::exp(-(t-.065f)*45)*(.32f*mid+.18f*n):0;
+        s[i]=(heel+toe)*envelope(t,dur,.004f,.035f)*.65f;
     }
     return bufferToSound(s);
 }
+static Sound makeTypingKeyVariant(int seed){
+    constexpr float dur=.078f;
+    std::vector<float> s(size_t(dur*SAMPLE_RATE));
+    std::mt19937 rng(seed);
+    float body=0,mid=0,prev=0;
+    for(size_t i=0;i<s.size();++i){
+        float t=float(i)/SAMPLE_RATE,n=noisef(rng);
+        body+=.09f*(n-body);
+        mid+=.36f*(n-mid);
+        float snap=n-prev;prev=n;
+        auto impact=[&](float start,float decay){
+            float age=t-start;
+            return age>=0?std::exp(-age*decay)*std::min(1.f,age*9000.f):0.f;
+        };
+        // Plastic switch snap, keycap bottom-out and quieter return.
+        // Broadband transients only: no pitched oscillator or electronic beep.
+        float click=(.24f*snap+.32f*(mid-body))*impact(.001f,620.f);
+        float clack=(.85f*body+.48f*mid+.12f*snap)*impact(seed==91?.006f:.008f,190.f);
+        float release=(.32f*mid+.16f*snap)*impact(seed==91?.047f:.052f,410.f);
+        s[i]=std::clamp((click+clack+release)*.75f,-1.f,1.f);
+    }
+    return bufferToSound(s);
+}
+static Sound makeTypingKey(){return makeTypingKeyVariant(91);}
+static Sound makeTypingKeyB(){return makeTypingKeyVariant(92);}
+static Sound makeHumanDeath(){
+    // Filtered glottal pulses and breath, with distinct pitch and decay contours.
+    constexpr float dur=1.05f;
+    std::vector<float> s(size_t(dur*SAMPLE_RATE));
+    std::mt19937 rng(933);
+    float phase=0,low=0,mid=0;
+    for(size_t i=0;i<s.size();++i){
+        float t=float(i)/SAMPLE_RATE,u=t/dur,n=noisef(rng);
+        float pitch=165-90*u;
+        phase+=2*PI*pitch*(1+.055f*std::sin(2*PI*19*t))/SAMPLE_RATE;
+        low+=.045f*(n-low);mid+=.19f*(n-mid);
+        float voice=.34f*std::sin(phase)+.19f*std::sin(phase*2)+.10f*std::sin(phase*3)+.06f*std::sin(phase*5);
+        float rough=.20f*(mid-low)+.25f*low;
+        float env=envelope(t,dur,.012f,dur*.45f);
+        float pulse=.75f+.25f*std::sin(2*PI*7*t);
+        s[i]=(voice*pulse+rough)*env*.85f;
+    }
+    return bufferToSound(s);
+}
+// Breath-driven throat resonance for zombie hurt and death cues.
+struct GrowlVoice {
+    float phase=0, slow=0, breath=0, dc=0;
+    float y1[3]{},y2[3]{};
+    float sample(float pitch,std::mt19937& rng) {
+        float noise=noisef(rng);
+        slow+=.0015f*(noise-slow);
+        phase+=pitch*(1.f+1.4f*slow)/SAMPLE_RATE;
+        phase-=std::floor(phase);
+        float pulse=std::exp(-phase*9.f)-.111f;
+        breath+=.19f*(noise-breath);
+        float source=.32f*pulse+.48f*(noise-breath);
+        constexpr float hz[]={430.f,1050.f,1900.f};
+        constexpr float bw[]={310.f,520.f,900.f};
+        float out=0;
+        for(int k=0;k<3;++k){
+            float r=std::exp(-PI*bw[k]/SAMPLE_RATE);
+            float y=(1-r)*source+2*r*std::cos(2*PI*hz[k]/SAMPLE_RATE)*y1[k]-r*r*y2[k];
+            y2[k]=y1[k];y1[k]=y;
+            out+=y*(k==0?.48f:k==1?.8f:.65f);
+        }
+        dc+=.008f*(out-dc);
+        return std::tanh(1.35f*(out-dc)+.18f*source);
+    }
+};
+// A single short pitched percussion note marks the zombie phase.
+static Sound makeZombiePhasePulse(){
+    constexpr float dur=.24f;
+    std::vector<float> s(size_t(dur*SAMPLE_RATE),0.f);
+    for(size_t i=0;i<s.size();++i){
+        float t=float(i)/SAMPLE_RATE;
+        float env=std::min(1.f,t/.006f)*std::exp(-t*24.f)*std::min(1.f,(dur-t)/.025f);
+        float phase=2*PI*440.f*t;
+        s[i]=.75f*env*(.85f*std::sin(phase)+.15f*std::sin(2*phase));
+    }
+    return bufferToSound(s);
+}
+static Sound makeZombieCry(bool dying){
+    float dur=dying?1.05f:.36f;
+    std::vector<float> s(size_t(dur*SAMPLE_RATE));
+    std::mt19937 rng(dying?994:993);
+    GrowlVoice voice;
+    for(size_t i=0;i<s.size();++i){
+        float t=float(i)/SAMPLE_RATE,u=t/dur;
+        float pitch=dying?120-48*u:180-65*u;
+        s[i]=voice.sample(pitch,rng)*envelope(t,dur,.009f,dying?.55f:.18f)*.47f;
+    }
+    return bufferToSound(s);
+}
+static Sound makeZombieHurt(){return makeZombieCry(false);}
+static Sound makeZombieFall(){return makeZombieCry(true);}
 
 static Sound makePistol() {
     std::mt19937 rng(1);
@@ -336,37 +457,6 @@ static Sound makeLootPickup() {
     return bufferToSound(s);
 }
 
-static Sound makeZombieDeath() {
-    std::mt19937 rng(16);
-    float dur = 0.70f; int n = (int)(dur * SAMPLE_RATE);
-    std::vector<float> s(n);
-    float lp1 = 0.f, lp2 = 0.f;
-    for (int i = 0; i < n; ++i) {
-        float t = (float)i / SAMPLE_RATE;
-        float raw = noisef(rng);
-        lp1 = lp1 * 0.60f + raw * 0.40f;
-        lp2 = lp2 * 0.80f + lp1 * 0.20f;
-        float rattle_band = lp1 - lp2;
-        float rattle_env  = std::exp(-t * 18.f);
-        float rattle = rattle_band * rattle_env * 0.65f;
-        float gurgle_lp = lp2 * 0.5f;
-        float gurgle_mod = 0.5f + 0.5f * std::sin(2.f * PI * 14.f * t);
-        float gurgle_env = std::exp(-t * 6.f) * (t < 0.05f ? t / 0.05f : 1.f);
-        float gurgle = gurgle_lp * gurgle_mod * gurgle_env * 0.5f;
-        float mt = t - 0.10f;
-        float moan = 0.f;
-        if (mt > 0.f) {
-            float freq = 220.f * std::exp(-mt * 2.8f) + 60.f;
-            float moan_env = std::exp(-mt * 4.5f) * (mt < 0.04f ? mt / 0.04f : 1.f);
-            float vibrato = 1.f + 0.04f * std::sin(2.f * PI * 6.f * mt);
-            moan = std::sin(2.f * PI * freq * vibrato * mt) * moan_env * 0.55f;
-        }
-        float click = raw * std::exp(-t * 200.f) * 0.3f;
-        s[i] = (rattle + gurgle + moan + click) * 0.92f;
-    }
-    return bufferToSound(s);
-}
-
 static Sound makeZombieLoot() {
     std::mt19937 rng(17);
     float dur = 0.30f; int n = (int)(dur * SAMPLE_RATE);
@@ -499,8 +589,14 @@ void AudioManager::playSound(const std::string& name) {
     if (it == sounds.end()) {
         using namespace RaylibSoundSynth;
         using Factory = Sound (*)();
-        static constexpr std::array<std::pair<std::string_view, Factory>, 22> factories{{
+        static constexpr std::array<std::pair<std::string_view, Factory>, 28> factories{{
+            {"airstrike_flyover", makeAirstrikeFlyover},
             {"footstep", makeFootstep},
+            {"typing_key", makeTypingKey},
+            {"typing_key_b", makeTypingKeyB},
+            {"zombie_phase_pulse", makeZombiePhasePulse},
+            {"zombie_hurt", makeZombieHurt},
+            {"human_death", makeHumanDeath},
             {"pistol", makePistol},
             {"shotgun", makeShotgun},
             {"explosion", makeExplosion},
@@ -517,7 +613,7 @@ void AudioManager::playSound(const std::string& name) {
             {"rain", makeRain},
             {"ice_pick", makeIcePick},
             {"warp_bolt", makeWarpBolt},
-            {"zombie_death", makeZombieDeath},
+            {"zombie_death", makeZombieFall},
             {"zombie_loot", makeZombieLoot},
             {"loot_pickup", makeLootPickup},
             {"heal", makeHeal},
@@ -530,8 +626,26 @@ void AudioManager::playSound(const std::string& name) {
         if (sound.stream.buffer == nullptr) return;
         it = sounds.emplace(name, sound).first;
     }
-    SetSoundVolume(it->second, soundVolume / 100.0f);
+    SetSoundVolume(it->second, name=="zombie_phase_pulse" ? .85f : soundVolume / 100.0f);
+    if ((name=="zombie_phase_pulse"||name=="zombie_hurt"||name=="zombie_death") && IsSoundPlaying(it->second)) return;
     PlaySound(it->second);
+}
+
+void AudioManager::updateZombieAmbience(bool active){
+    auto it=sounds.find("zombie_phase_pulse");
+    if(!active||soundVolume<=0.f){
+        if(it!=sounds.end()&&IsSoundPlaying(it->second)) StopSound(it->second);
+        zombieAmbienceDelay=0.f;
+        return;
+    }
+    if(it!=sounds.end()){
+        SetSoundVolume(it->second,.85f);
+        if(IsSoundPlaying(it->second)) return;
+    }
+    zombieAmbienceDelay-=std::clamp(GetFrameTime(),0.f,.1f);
+    if(zombieAmbienceDelay>0.f) return;
+    playSound("zombie_phase_pulse");
+    zombieAmbienceDelay=1.75f;
 }
 
 void AudioManager::setSoundVolume(float volume) { soundVolume = volume; }
