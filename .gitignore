@@ -20,3 +20,6 @@ build/
 Update Gameplay 06Sep2026.txt
 Character classes.txt
 ZomChess_web.zip
+
+/build-ci/
+/dist/

@@ -245,3 +245,8 @@
 - Use the forecast to plan movement, combat and terrain choices. It is not a guarantee of the next event.
 - Rain, wind, heatwave and blizzard visuals continue until the next environment phase. The ambient visuals do not consume turns, repeat weather damage or block input.
 - Lightning remains a short event. Dark clouds retain their existing visibility mechanic and do not receive a new ambient particle effect.
+
+# Native distribution
+- Linux: extract the archive and run ZomChess on a compatible Linux desktop.
+- Windows: extract the ZIP and open ZomChess.exe.
+- macOS: extract the ZIP and open ZomChess.app (Intel or Apple Silicon, macOS 12+ target). Unsigned/not-notarized distribution may require Gatekeeper approval.

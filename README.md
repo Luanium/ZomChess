@@ -294,3 +294,21 @@ and their ballistic consequences, compares expected damage and safety with
 moving or attacking in melee, and avoids wasting ammo at an unsuitable
 target. The shared Warp Bolt execution now supports Clever. See
 [docs/CLEVER_TACTICS.md](docs/CLEVER_TACTICS.md).
+
+## Native builds and releases
+
+Local Linux (unchanged, using the existing ~/raylib archive):
+
+```sh
+./build_and_test.sh native-build
+./build/ZomChess
+```
+
+GitHub Actions **Native portable builds** builds Linux x86-64, Windows x64,
+and universal macOS (Intel + Apple Silicon) on pushes to main, pull requests
+and manual dispatch. CI builds pinned Raylib from source; no local cross
+toolchain is required. Download the three archives from the workflow run.
+Tags beginning with v upload the archives to a GitHub Release (new releases
+are drafts for review). Linux needs compatible system graphics/audio libraries;
+macOS uses ad-hoc signing, not Apple notarization. Windows uses static MSVC
+runtime. See docs/NATIVE_RELEASES.md.

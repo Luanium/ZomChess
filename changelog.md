@@ -1,3 +1,7 @@
+## Native release automation
+
+- Add GitHub Actions native builds for Linux x86-64, Windows x64 and universal macOS, with pinned Raylib, downloadable archives and draft tagged releases. Preserve local Linux and Web build paths.
+
 ## First-turn forecast, loot reveals and Clever tactics — 2026-12-10
 
 - Generate the first weather forecast during game initialization; retain the 90% accuracy rule and certain single-event configurations. Count the first resolved forecast in balance-bot statistics.
