@@ -1,5 +1,7 @@
 # v4.0.0 — 2026-12-11
 
+- Fix Windows MSVC C2026 by embedding the full UTF-8 manual as a null-terminated byte array instead of a large raw string literal.
+
 - Simplify zombie phase cue to one short percussion note; increase zombie step interval from 0.35 to 0.42 seconds and pre-attack delay from 0.20 to 0.25 seconds for readability.
 
 - Restore unchanged music volume across phases; replace the swept bass pulse with two short pitched percussion notes at reduced gain.

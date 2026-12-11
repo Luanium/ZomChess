@@ -28,16 +28,16 @@ def main():
             for offset in range(0, len(data), 16):
                 out.write("    " + ", ".join(f"0x{byte:02x}" for byte in data[offset:offset+16]) + ",\n")
             out.write("};\n")
-    guide = (args.assets / "guide.txt").read_text(encoding="utf-8")
-    delimiter = "ZOMGUIDE"
-    while f'){delimiter}"' in guide:
-        delimiter += "_"
+    # Numeric byte initializers avoid MSVC's string-literal size limit.
+    # Preserve the UTF-8 content and the original leading newline.
+    guide = b"\n" + (args.assets / "guide.txt").read_text(encoding="utf-8").encode("utf-8") + b"\0"
     (args.output / "embedded").mkdir(exist_ok=True)
-    (args.output / "embedded" / "guide_txt.h").write_text(
-        f'// Generated from assets/guide.txt.\n#pragma once\n'
-        f'inline constexpr const char* EMBEDDED_GUIDE_TXT = R"{delimiter}(\n{guide}){delimiter}";\n',
-        encoding="utf-8",
-    )
+    with (args.output / "embedded" / "guide_txt.h").open("w", encoding="ascii", newline="\n") as out:
+        out.write("// Generated from assets/guide.txt.\n#pragma once\n")
+        out.write("inline constexpr char EMBEDDED_GUIDE_TXT[] = {\n")
+        for offset in range(0, len(guide), 16):
+            out.write("    " + ", ".join(f"static_cast<char>(0x{byte:02x})" for byte in guide[offset:offset+16]) + ",\n")
+        out.write("};\n")
 
 
 if __name__ == "__main__":
