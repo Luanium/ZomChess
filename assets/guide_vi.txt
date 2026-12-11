@@ -1,0 +1,179 @@
+# ZOMCHESS v4.0.0
+- Giấy phép GNU AGPL v3.
+- Mã nguồn: https://github.com/Luanium/ZomChess
+
+# TỔNG QUAN
+- Chiến trường gồm các ô vuông thuộc sáu loại địa hình.
+- Điều khiển người sống sót tiêu diệt toàn bộ zombie trước khi hết lượt.
+- Mỗi vòng gồm lượt người chơi, lượt zombie và pha môi trường.
+- Thắng khi tiêu diệt hết zombie; thua khi hết máu hoặc vượt giới hạn lượt.
+
+# NGƯỜI CHƠI
+- Viền góc xanh lam đánh dấu người chơi, chuyển đỏ khi máu thấp.
+- Số trên nhân vật là máu (HP); các chấm bên dưới là thể lực.
+## Hành động
+- Mỗi hành động tiêu hao thể lực. Chọn nút bên phải rồi chọn ô hoặc hướng theo mũi tên.
+- Có thể chủ động kết thúc lượt; thể lực còn lại dùng được cho đâm phản xạ.
+- Không thể hoàn tác. Hãy tính toán trước khi hành động.
+## Thể lực
+- Đầu lượt, chế độ ngẫu nhiên cộng 1–6 thể lực vào số còn dư, tối đa 6; chế độ cố định dùng giá trị thiết lập.
+- Khi tê liệt, thể lực bằng 0 và lượt tự động kết thúc.
+
+# VŨ KHÍ VÀ CÔNG CỤ
+## Mồi nhử
+- Tốn 1 thể lực, ném theo hướng chọn với tầm ngẫu nhiên 1–6 ô. Mùi mạnh gấp đôi người chơi, tồn tại đến khi bị ăn hoặc phá hủy.
+- Mồi có thể bay qua tường; nếu không tới được ô không phải tường, mồi rơi tại chân người ném. Mùi bắt đầu phát khi mồi chạm đất. Zombie khôn ném ngay mồi nhặt được.
+## Đâm phản xạ
+- Bật/tắt tự động đâm zombie mới áp sát trước khi nó tấn công; mỗi cú tốn 1 thể lực.
+## Không kích
+- Tốn 1 thể lực, hồi chiêu 5 lượt. Hệ thống tự chọn vùng 5×5, thời điểm đến không chắc chắn; gió đẩy bom 2 ô, có thể trúng đồng đội hoặc người chơi. Mỗi lần gọi trừ 100 điểm.
+## Dao
+- Gây 1 sát thương lên zombie liền kề. Tốn 1 thể lực, không tốn đạn.
+## Rìu phá băng
+- Biến băng thành nước. Tốn 1 thể lực nếu không bị đóng băng, 2 nếu đang bị đóng băng. Không tốn đạn.
+## Súng lục
+- Độ chính xác giảm theo khoảng cách; gây 1 sát thương nếu trúng. Tốn 1 thể lực và 1 viên đạn.
+## Súng săn
+- Bắn theo đường dài 3 ô, trúng mọi mục tiêu trên đường, mỗi mục tiêu mất 1 HP.
+- Tốn 1 thể lực và 1 viên đạn. Tường có thể chắn đạn. Bắn ngay vào tường phá tường thành đất và đẩy lùi người bắn.
+## Đạn dịch chuyển
+- Hoán đổi ô người chơi đứng với ô xa nhất mà đạn tới được trước khi gặp tường.
+- Tốn 1 thể lực và 1 đạn; thực thể bị hoán đổi mất 1 HP. Nếu đạn dừng ngay tại ô người chơi, người chơi chết lập tức.
+## Lựu đạn
+- Tầm ném ngẫu nhiên 1–6 ô, ngòi nổ một lượt; nổ đầu lượt kế tiếp của người ném.
+- Nếu bị tường chặn, có thể rơi dưới chân và nổ ngay. Tốn 1 thể lực và 1 quả.
+- Vùng nổ 3×3 trong nước hoặc dưới băng, 5×5 ở nơi khác. Sát thương từ tâm ra ngoài: 3, 2, 1 HP.
+- Đẩy lùi thực thể ở vòng giữa; tường chắn vụ nổ, gió có thể đẩy lựu đạn.
+## Bom xăng
+- Ném ngẫu nhiên 1–6 ô, tạo lửa khi rơi. Tường có thể chặn khiến bom rơi dưới chân. Tốn 1 thể lực và 1 quả.
+## Mìn
+- Đặt tại ô hiện tại hoặc ô liền kề hợp lệ; không đặt trên tường, băng, ô có thực thể hoặc mìn khác.
+- Mìn trên lửa nổ ngay. Giẫm lên, sét, vụ nổ, lửa, súng lục và súng săn đều có thể kích nổ. Sát thương như lựu đạn.
+
+# ZOMBIE
+- Mỗi loại có hình pixel-art riêng và số HP còn lại.
+- Zombie mù, lần theo cường độ mùi tại chỗ thay vì nhìn bản đồ hoặc tìm đường hoàn hảo.
+- Mùi khuếch tán qua không khí, yếu dần theo khoảng cách; tường làm giảm mạnh sự truyền mùi. Mùi có thể vòng qua đầu tường.
+- Tường dài hoặc nhiều lớp chắn mùi mạnh hơn; khe hở và tường bị phá cho mùi truyền qua nhiều hơn.
+- Mùi được tính lại khi người chơi di chuyển, mồi hoặc tường thay đổi; đây là mô hình khuếch tán đơn giản, không mô phỏng gió thời gian thực.
+- Va vào tường chưa biết làm mất một lần di chuyển. Zombie ghi nhớ tường và đường đã đi, có thể tạm đi ngang hoặc xa nguồn mùi để tìm đường vòng.
+- Zombie thường dừng khi đã áp sát người chơi. Giới hạn di chuyển là số lần thử tối đa; địa hình và khả năng riêng vẫn áp dụng.
+- Cắn ngang/dọc gây 2 HP, cào chéo gây 1 HP. Tấn công là hành động cuối lượt. Zombie chết để lại đồ.
+## Zombie khôn
+- 2 HP, một bước mỗi lượt. Nhặt đồ và dùng vũ khí; biểu tượng trang bị thể hiện vũ khí còn đạn.
+- Ngắm dựa trên mùi tám ô xung quanh, hướng có sai số, tầm bắn ước đoán; có thể bắn trượt hoặc trúng đồng loại. Mồi đánh lạc hướng ngắm bắn.
+- Ghi nhớ và tránh mìn còn hoạt động do chính nó đặt.
+## Zombie nhanh
+- 2 HP, hai bước mỗi lượt. Trong nước chỉ đi một bước nhưng vẫn có thể tấn công sau khi đi.
+## Zombie nổ
+- 3 HP, một bước. Khi chết nổ vùng 1×1 trong nước hoặc dưới băng, 3×3 ở nơi khác; gây 2 HP và đẩy lùi.
+## Zombie hút máu
+- 4 HP, một bước. Hút máu người chơi để hồi máu cho mình.
+## Zombie bệnh
+- 2 HP, một bước. Cắn làm giảm một nửa số lượt còn lại và giảm 1 thể lực lượt sau.
+## Zombie nhân bản
+- 1 HP, một bước. Biến thùng đồ liền kề thành bản sao.
+
+# ĐỊA HÌNH
+## Đất
+- Ô bình thường, đi qua được; mưa có thể biến thành nước hoặc cỏ.
+## Tường
+- Chặn di chuyển, đường đạn và vùng ảnh hưởng của vụ nổ/súng săn. Có thể bị phá thành đất.
+## Nước
+- Đi vào tốn 2 thể lực. Zombie không thể tấn công sau khi di chuyển trong nước, ngoại trừ Zombie nhanh (chỉ đi một bước).
+- Dẫn điện khi sét đánh, gây tê liệt; dập trạng thái cháy. Bão tuyết có thể đóng băng nước, nắng nóng làm nước bốc hơi thành đất.
+## Cỏ
+- Đi qua được; có thể bắt lửa từ ô lửa liền kề.
+## Băng
+- Đi qua được nhưng có thể trượt ngoài ý muốn. Rìu phá băng biến băng thành nước.
+- Dẫn điện khi sét đánh, gây tê liệt; nắng nóng làm tan thành nước.
+## Lửa
+- Tồn tại tối đa hai lượt rồi thành đất. Thực thể bước vào bị cháy.
+- Do bom xăng hoặc sét đánh vào cỏ tạo ra; lan sang cỏ liền kề. Mưa và bão tuyết dập lửa thành đất.
+
+# THỜI TIẾT
+## Trời quang
+- Không có sự kiện.
+## Gió mạnh
+- Đẩy thực thể, lựu đạn và thùng đồ một ô theo hướng gió nếu không bị chặn.
+## Mưa
+- Dập mọi ô lửa thành đất, xóa trạng thái cháy; có thể biến đất thành nước hoặc cỏ.
+## Mây đen
+- Che bản đồ đến pha môi trường tiếp theo; chỉ thấy người chơi và ô được lửa chiếu sáng.
+## Sấm sét
+- Đánh một hoặc nhiều ô riêng biệt. Xác suất lần thứ hai là 85%; xác suất có điều kiện mỗi lần tiếp theo nhân 0,85.
+- Xác suất chọn ô phụ thuộc địa hình. Thực thể trúng sét mất 1 HP; cỏ bắt lửa, nước và băng dẫn điện gây tê liệt.
+## Nắng nóng
+- Băng tan thành nước, nước bốc hơi thành đất, cỏ chết thành đất; lửa lan sang cỏ nhanh hơn.
+## Bão tuyết
+- Có thể đóng băng nước, xóa trạng thái cháy và tạm ngăn lửa lan sang cỏ.
+
+# TRẠNG THÁI
+## Cháy
+- Khi ở trên ô lửa; mất 1 HP cuối lượt nếu chưa được dập. Nước, mưa hoặc bão tuyết dập cháy.
+## Tê liệt
+- Do đứng trên nước hoặc băng dẫn điện khi sét đánh; không thể hành động một lượt.
+## Đóng băng
+- Khi nước dưới chân đóng băng do bão tuyết. Không thể di chuyển nhưng vẫn có thể thực hiện hành động khác.
+- Người chơi dùng rìu phá băng để thoát. Không nhặt được đồ bị đóng băng.
+
+# CƠ CHẾ
+## Đẩy lùi
+- Vụ nổ hoặc súng săn đẩy thực thể một ô; bị chặn gây sát thương va chạm.
+## Gió đẩy
+- Đẩy một ô theo hướng gió nếu không bị chặn.
+## Choáng
+- Đi vào ít nhất hai ô băng liên tiếp theo hướng di chuyển có thể gây trượt ngẫu nhiên.
+- Nếu trượt va vào tường, biên bản đồ hoặc thực thể sống, không mất máu trực tiếp nhưng người chơi mất phần còn lại của lượt; zombie kết thúc hành động.
+## Tường chắn
+- Tường chặn vùng nổ và vũ khí tầm xa.
+## Va chạm
+- Khi bị đẩy lùi và bị chặn, mỗi thực thể va chạm mất 1 HP.
+
+# VẬT PHẨM
+- Zombie chết để lại thùng đồ; bước lên ô để nhặt. Nhiều thùng có thể chồng cùng ô.
+- Đồ dưới băng cần phá băng. Zombie khôn cũng nhặt được đồ.
+- Khi nhặt, biểu tượng pixel-art nổi lên cho biết vật phẩm và số lượng/hiệu ứng; vớ cũ không có chữ. Đồ chồng nhau hiện lần lượt; đồ chưa nhặt hoặc đóng băng chưa được nhận diện.
+- Bình máu và thể lực dùng ngay; chỉ vũ khí còn lại hiện trên biểu tượng trang bị của Zombie khôn.
+- Zombie nhân bản có thể biến thùng đồ thành bản sao. Lửa, sét, vụ nổ và súng săn phá hủy đồ.
+## Các loại đồ
+- Vớ vô dụng 40%, mồi 5%, đạn lục 12%, thể lực 10%, máu 10%, đạn săn 8%, lựu đạn 6%, bom xăng 4%, mìn 4%, đạn dịch chuyển 1%.
+- Đạn lục: +3 viên. Bình thể lực: hồi lên 6 cho người chơi hoặc thêm một lượt cho zombie. Bình máu: +1 HP.
+- Đạn săn: +1 viên. Lựu đạn, bom xăng, mìn, đạn dịch chuyển và mồi: mỗi lần +1.
+
+# GIAO DIỆN VÀ HUẤN LUYỆN
+- Hướng dẫn có các mục mở rộng, tự xuống dòng và thanh cuộn; cuộn bằng con lăn hoặc nhấn giữ trên thanh cuộn.
+- Chọn EN / VI tại Hub; ngôn ngữ được ghi nhớ trên native và Web.
+- Chọn Dễ, Thường, Khó, Ác mộng hoặc Bất công để nạp cấu hình có thể chỉnh sửa. Tất cả dùng bản đồ 15×15 và bảo vệ vùng xuất phát; Dễ dùng thể lực cố định.
+- Khu tùy chỉnh gồm bản đồ, địa hình, thời tiết, zombie, máu, thể lực và vũ khí. Mồi ban đầu từ 0–5. Dùng trình sửa bản đồ để tạo bản đồ riêng.
+- Bắt đầu trận với cấu hình hiện tại. F6 hoặc nút tương phản chuyển giữa bảng màu Contrast mặc định và Wasteland.
+- Bảng điều khiển hiện HP, lượt, thể lực, thời tiết hiện tại và dự báo. Biểu tượng trạng thái báo cháy, đóng băng, tê liệt; viền vàng đánh dấu zombie đang hành động.
+- Tóm tắt lượt hiện thay đổi HP, số zombie bị hạ, đồ nhặt và thời tiết. Lịch sử trận đấu tạm dừng game, lọc sự kiện theo lượt.
+- Nhạc và SFX bật tắt độc lập. Tiếng bước chân, bị thương/chết và âm báo trầm/cao khi kết thúc/bắt đầu lượt tuân theo SFX. Không có âm nền liên tục pha zombie.
+- Khởi động có radar/terminal 12 giây, sau đó nhật ký người sống sót chờ nhập liệu; nhấn phím hoặc bấm chuột để bỏ qua từng màn.
+## Hướng dẫn tương tác
+- 14 bài: di chuyển, nhặt đồ, dao, súng, chất nổ, phá băng, trượt băng và choáng, đạn dịch chuyển, mùi, thời tiết, mồi, phản xạ, không kích và bài thực chiến cuối.
+- Theo lời hướng dẫn và vùng tô vàng; hoàn thành mục tiêu để mở bài tiếp. Thử lại đặt lại bài hiện tại; thoát khôi phục cấu hình trước đó. Huấn luyện không tính hồ sơ.
+- Bài về mùi hiển thị cường độ mùi tương đối.
+## Dự báo
+- Có dự báo trước hành động đầu tiên và sau mỗi pha môi trường. Độ chính xác 90% nếu bật nhiều sự kiện; nếu chỉ bật một sự kiện thì chắc chắn. Tắt thời tiết thì không có dự báo.
+- Hiệu ứng hình ảnh mưa, gió, nắng nóng và bão tuyết kéo dài đến pha môi trường tiếp theo, không lặp sát thương hoặc chặn thao tác.
+
+# BẢN LƯU THỬ THÁCH
+- Xuất .zom tại Hub tạo bản đồ cụ thể. Xuất trong trận lưu lượt người chơi ổn định, gồm thực thể, trang bị, địa hình, lượt và hiểm họa.
+- Native mở hộp chọn thư mục/tên file; Web tải file xuống. Nhập và bắt đầu trận đã nhập để khôi phục trạng thái. Thời tiết tương lai được chọn lại. Không xuất khi còn hiệu ứng chưa giải quyết hoặc ngoài lượt người chơi.
+
+# SINH TỒN VÀ HỒ SƠ
+- Sinh tồn chuyển máu, đạn và mồi qua các đợt. Rút lui sau khi vượt một đợt để kết thúc hành trình.
+- Hồ sơ sinh tồn gồm bảng xếp hạng cá nhân, lịch sử và 50 chiến tích với số hiện tại/mục tiêu và phần trăm.
+- Cấu hình độ khó chuẩn và Sinh tồn theo cấu hình chuẩn được tính chiến tích. Trận tùy chỉnh và nhập có bảng riêng; hướng dẫn và bot không tính.
+- Trận thường hoàn thành và hành trình Sinh tồn kết thúc hoặc rút lui sau đợt được tự lưu; bỏ giữa trận không ghi.
+- Điểm thường: 100 mỗi zombie bị hạ, 500 khi thắng cộng 10 mỗi lượt còn dư, 20 mỗi HP còn lại, trừ 100 mỗi lần không kích; tối thiểu 0.
+- Điểm Sinh tồn: 100 mỗi zombie bị hạ, 500 mỗi đợt vượt qua, 20 mỗi HP còn lại, trừ 100 mỗi lần không kích; tối thiểu 0.
+- Chiến tích gồm chiến thắng, độ khó, sinh tồn, hạ nhiều zombie, thắng không mất máu, tổng đồ nhặt, chuỗi vớ, đạn dịch chuyển hiếm và đủ mười loại đồ. Chỉ tính đồ người chơi thực sự nhặt; chuỗi Sinh tồn tính trong từng đợt.
+- Hồ sơ cũ giữ nguyên điểm; thống kê đồ nhặt bắt đầu từ trận mới. Native lưu trong thư mục dữ liệu ứng dụng của người dùng, Web dùng localStorage. Không cần tài khoản hoặc xuất file.
+- Xóa toàn bộ hồ sơ cần xác nhận và xóa vĩnh viễn điểm, lịch sử, tiến trình chiến tích. Không ảnh hưởng cài đặt hoặc bản lưu .zom.
+
+# PHÂN PHỐI
+- Linux: tải ZomChess, cấp quyền thực thi và chạy trên desktop tương thích. Windows: mở ZomChess.exe. macOS: mở ZomChess-macos.dmg rồi ZomChess.app (Intel/Apple Silicon, macOS 12 trở lên); bản chưa ký có thể cần Gatekeeper cho phép.
+- Tải đúng gói từ bản build native thành công hoặc bản phát hành. Launcher Linux tùy chọn: python3 scripts/install_linux_launcher.py.

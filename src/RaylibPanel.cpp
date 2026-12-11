@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "RaylibApp.h"
 #include "RaylibAudioManagerReal.h"
 #include <algorithm>
@@ -47,17 +48,25 @@ void RaylibApp::renderPanel() {
     stat(panelX,220,"TURN",TextFormat("%d / %d",state.current_turn,state.turn_limit),ink);
     stat(panelX+230,220,"HEALTH",TextFormat("%d HP",state.human.hp),Color{230,115,100,255});
     stat(panelX+460,260,"STAMINA",TextFormat("%d ST",state.human.stamina),olive);
-    auto compactCheck=[&](float x,bool checked,const char* label){
-        const float y=boardOffset+586, size=14;
-        Rectangle r={x,y,size,size};
-        DrawRectangleRec(r,Color{20,26,22,255});DrawRectangleLinesEx(r,1,line);
-        if(checked){DrawLineEx({x+3,y+7},{x+6,y+11},2,olive);DrawLineEx({x+6,y+11},{x+12,y+3},2,olive);}
-        DrawText(label,int(x+19),int(y+1),12,ink);
-        return click&&CheckCollisionPointRec(mouse,{x,y,size+5+float(MeasureText(label,12)),size});
+    constexpr float checkFont=15, checkSize=16, checkGap=14;
+    auto checkWidth=[&](const char* label){
+        auto text=localization::translate(label,state.use_vietnamese);
+        return checkSize+5+MeasureTextEx(gameFont,text.c_str(),checkFont,1).x;
     };
-    bool contrastClick=compactCheck(panelX+panelW-216,boardArt.name()=="contrast","Contrast");
-    bool musicClick=compactCheck(panelX+panelW-128,state.music_enabled,"Music");
-    bool sfxClick=compactCheck(panelX+panelW-60,state.sfx_enabled,"SFX");
+    auto compactCheck=[&](float x,bool checked,const char* label){
+        const float y=boardOffset+586;
+        Rectangle r={x,y,checkSize,checkSize};
+        DrawRectangleRec(r,Color{20,26,22,255});DrawRectangleLinesEx(r,1,line);
+        if(checked){DrawLineEx({x+3,y+8},{x+7,y+12},2,olive);DrawLineEx({x+7,y+12},{x+13,y+3},2,olive);}
+        DrawText(label,x+checkSize+5,y,checkFont,ink);
+        return click&&CheckCollisionPointRec(mouse,{x,y-2,checkWidth(label),checkSize+4});
+    };
+    float sx=panelX+panelW-checkWidth("SFX");
+    float mx=sx-checkGap-checkWidth("Music");
+    float cx=mx-checkGap-checkWidth("Contrast");
+    bool contrastClick=compactCheck(cx,boardArt.name()=="contrast","Contrast");
+    bool musicClick=compactCheck(mx,state.music_enabled,"Music");
+    bool sfxClick=compactCheck(sx,state.sfx_enabled,"SFX");
     if(contrastClick)paletteTogglePending=true;
     if(musicClick){state.music_enabled=!state.music_enabled;if(state.music_enabled)AudioManager::getInstance().playMusic("battle");else AudioManager::getInstance().stopMusic();}
     if(sfxClick){state.sfx_enabled=!state.sfx_enabled;state.setSfxEnabled(state.sfx_enabled);}
@@ -165,13 +174,13 @@ void RaylibApp::renderPanel() {
             { "Sick",      zombieColor(ZombieType::Sick),      cvSick },
             { "Corruptor", zombieColor(ZombieType::Corruptor), cvCorruptor },
         };
-        float itemW = colLeftW / 3.0f;
+        float itemW = colLeftW / 2.0f;
         float ly = sectionY + 29;
         for (int i = 0; i < 6; ++i) {
-            float lx = panelX + (i % 3) * itemW;
-            float ry = ly + (i / 3) * 32.0f;
+            float lx = panelX + (i % 2) * itemW;
+            float ry = ly + (i / 2) * 29.0f;
             boardArt.draw(art::zombie(static_cast<ZombieType>(i)),{lx-1,ry-5,25,25});
-            DrawText(TextFormat("%s: %d", rows[i].label, rows[i].count), (int)lx + 26, (int)(ry - 2), 15, ink);
+            drawCenteredText(TextFormat("%s: %d", rows[i].label, rows[i].count),{lx+25,ry-5,itemW-27,25},15,ink);
         }
     }
 
@@ -190,7 +199,7 @@ void RaylibApp::renderPanel() {
         drawTerrainItem("Wall", Terrain::Wall);
         drawTerrainItem("Water", Terrain::Water);
         tX = colRightX; tY += 32;
-        drawTerrainItem("Forest", Terrain::Forest);
+        drawTerrainItem("Grass", Terrain::Forest);
         drawTerrainItem("Ice", Terrain::Ice);
         drawTerrainItem("Fire", Terrain::Fire);
     }

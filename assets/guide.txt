@@ -24,12 +24,12 @@
 - IMPORTANT: You cannot undo actions, so plan carefully before doing anything.
 ## Stamina
 - At the start of each Human turn, Stamina is renewed.
-- Stamina can either be rolled randomly from 1 to 6, or be fixed at a value.
+- Random regeneration adds 1–6 stamina to unused stamina, capped at 6; fixed stamina uses the configured value.
 - If Paralyzed: Stamina = 0 and Human turn ends automatically.
 
 # WEAPONS AND TOOLS
 ## Bait
-- Costs 1 stamina; thrown 1-6 tiles in a chosen direction. Twice Human scent, persists until eaten or destroyed.
+- Costs 1 stamina; thrown 1-6 tiles in a chosen direction. Twice Human scent, persists until eaten or destroyed. Walls may be crossed by a throw, but if no non-wall tile is reached, bait lands at the thrower. Scent starts on landing. Clever zombies immediately throw collected bait.
 ## Reflex Stab
 - Toggle automatic knife defense against newly approaching zombies; each strike costs 1 stamina.
 ## Airstrike
@@ -117,7 +117,7 @@
 # TERRAINS
 ## Dirt
 - Standard tile. Passable.
-- May transform into Water or Forest if there is Rain.
+- May transform into Water or Grass if there is Rain.
 ## Wall
 - Blocks all movement and line-of-sight for ranged weapons.
 - Blocks AoE of explosion and Shotgun.
@@ -130,7 +130,7 @@
 - Extinguishes Burned status.
 - May become Ice under Blizzard.
 - Evaporate into Dirt under Heatwave.
-## Forest
+## Grass
 - Passable.
 - Become Fire if there is an adjacent Fire.
 ## Ice
@@ -141,8 +141,8 @@
 ## Fire
 - Temporary, lasts for 2 turns at most then becomes Dirt.
 - Cause entities stepping onto it to be Burned.
-- Created by Molotov, or when Lightning strikes a Forest tile.
-- Cause adjacent Forest to become Fire.
+- Created by Molotov, or when Lightning strikes a Grass tile.
+- Cause adjacent Grass to become Fire.
 - Extinguished and becomes Dirt under Rain and Blizzard.
 
 # ENVIRONMENT EVENTS
@@ -153,24 +153,24 @@
 ## Rain
 - Extinguishes all Fire into Dirt
 - Clears Burned status for all entities.
-- May transform Dirt into Water or Forest.
+- May transform Dirt into Water or Grass.
 ## Dark cloud
 - Cover the whole map by a black color that lasts until the next Environment phase.
 - You can only see Human and the tiles enlightened by Fire.
 ## Lightning
-- Strikes one or more random tiles.
+- Strikes one or more distinct random tiles. The second strike has an 85% chance; each further conditional chance is multiplied by 0.85.
 - Striking probabilities are different for various terrain types.
 - Entities hit take -1 HP damage.
-- Striking on Forest causes Fire.
+- Striking on Grass causes Fire.
 - Striking on Water or Ice cause spreading of electricity --> Paralyzed.
 ## Heatwave
 - Makes Ice --> Water, Water --> Dirt.
-- Kill Forest --> Dirt.
-- Speedify conduction of Fire to adjacent Forest.
+- Kill Grass --> Dirt.
+- Speedify conduction of Fire to adjacent Grass.
 ## Blizzard
 - May freeze Water --> Ice.
 - Clears Burned status for all entities.
-- Temporarily prevents Fire spreading to adjacent Forest tiles.
+- Temporarily prevents Fire spreading to adjacent Grass tiles.
 
 # STATUS
 ## Burned
@@ -193,8 +193,8 @@
 ## Pushed by Windstorm
 - Pushed 1 tile in the wind direction if not blocked.
 ## Stunned
-- When sliding on Ice tiles and collision with an obstruction.
-- No damage, just end turn immediately.
+- When sliding on Ice tiles and colliding with a wall, map boundary or another living entity. Entering at least two consecutive ice tiles in the movement direction can trigger a random slide.
+- No direct collision damage. Human loses the remainder of the turn; a zombie ends its action.
 ## Wall-blocking
 - AoE of explosions and ranged weapons are blocked by Wall tiles.
 ## Collision
@@ -205,7 +205,7 @@
 - Multiple zombies dying on the same tile stack their drops.
 - Loot frozen under Ice requires an Ice Pick to retrieve.
 - Clever Zombie can pick Loot.
-- When either actor retrieves a crate, a rising pixel-art reveal identifies the item and quantity or effect, including junk. Stacked items reveal in sequence. Unretrieved and frozen loot remain unidentified.
+- When either actor retrieves a crate, a rising pixel-art reveal identifies the item and quantity or effect, including junk, shown as a worn sock without a text label. Stacked items reveal in sequence. Unretrieved and frozen loot remain unidentified.
 - Health and stamina potions are consumed immediately; only retained weapon supplies appear on Clever's persistent equipment markers.
 - Loot drops can be transformed into Corruptor Zombies.
 - Loot is destroyed by Fire, Lightning, explosion and Shotgun.
@@ -220,95 +220,42 @@
 - Molotov: +1 molotov cocktail.
 - Mine: +1 land mine.
 - WarpBolt: +1 warp charge.
+- Bait: +1 bait.
 
-# Technical maintenance
-- The 2026-12-09 internal architecture and performance update does not intentionally change gameplay rules, controls or challenge file format.
 
-# Visual style and board indicators
-- Press F6 to switch between Wasteland and Contrast art styles. This is purely visual.
-- Human has a cyan corner outline (red at low HP) and stamina pips below the sprite.
-- Each entity displays HP; B means Burning, F Frozen, P Paralyzed.
-- Yellow corner outline marks the currently acting zombie. Item-specific equipment icons identify the weapons still carried by each Clever Zombie.
-- A mystery supply crate with ? marks unidentified loot; contents remain unknown until pickup.
-- Mines, grenades and weapons have pixel-art icons; movement and weapon targeting rules are unchanged.
-
-# Directional action animations
-- Human and zombies face their latest movement or attack direction. Diagonal attacks use the actual diagonal strike direction.
-- Walking smoothly interpolates across the entire tile, with the HP, stamina and status indicators following the actor. A brief bump animation signals contact with an unknown wall. Movement, stamina and terrain effects still resolve on the logical destination according to the existing rules.
-- Bite, Scratch and Knife now have wind-up, contact and recovery poses. A short recoil indicates a hit; HP and damage still resolve according to the original rules.
-- Grenade and Molotov animate their release and curved flight. The original landing tile, fuse, fire and turn rules are unchanged.
-- F6 changes art style only; animations and game rules are the same in both styles.
-
-# Interactive tutorial
-- Choose INTERACTIVE TUTORIAL in the main menu. Thirteen training lessons use the real gameplay controls and rules.
-- Follow the briefing and gold highlights on the board and action panel. Perform the objective to unlock Next lesson.
-- Practice movement and stamina, looting, knife, ranged weapons, explosives, ice pick, Warp Bolt, scent navigation, weather, bait, reflex defense, airstrike and a final field exercise featuring six zombie types.
-- During the scent lesson a gold overlay visualizes relative scent concentration; it is not shown in normal battles.
-- Retry lesson resets only the current training scenario. Exit tutorial returns to the main menu and restores your previous custom configuration and Survival setting.
-- Training uses fixed scenarios and random seeds. It does not award normal game progress, and starts from lesson one each time.
-
-# Weather forecast and ongoing atmosphere
-- At match initialization, before the first Human action, the HUD and radio log already announce the first environment forecast. At the end of each environment phase, they announce the forecast for the following phase.
-- A forecast is correct 90% of the time if multiple weather types are enabled. If only one weather type is enabled, it is certain. There is no forecast when weather is disabled.
-- Use the forecast to plan movement, combat and terrain choices. It is not a guarantee of the next event.
-- Rain, wind, heatwave and blizzard visuals continue until the next environment phase. The ambient visuals do not consume turns, repeat weather damage or block input.
-- Lightning remains a short event. Dark clouds retain their existing visibility mechanic and do not receive a new ambient particle effect.
-
-# Native distribution
-- Linux: download ZomChess, mark it executable and run it on a compatible Linux desktop.
-- Windows: download and open ZomChess.exe.
-- macOS: mount ZomChess-macos.dmg and open ZomChess.app (Intel or Apple Silicon, macOS 12+ target). Unsigned/not-notarized distribution may require Gatekeeper approval.
-
-- Download the file matching your operating system from a successful Native portable builds workflow or published release.
-
-- Random stamina regeneration adds unused stamina up to 6. Health potions restore 1 HP. Reflex toggle controls automatic knife strikes before newly approaching zombies attack, costing 1 stamina.
-
-- Bait: 5% loot chance; costs 1 stamina to throw in a chosen direction with random range 1–6 tiles; attracts zombies with twice human scent until eaten or destroyed. Airstrike: costs 1 stamina, 5-turn cooldown, random phase arrival; wind can shift impact and dark clouds obscure targeting. Reflex: toggle automatic knife defense.
-
-- Airstrike arrival: an aircraft shadow flies from the opposite map edge through the map center toward the selected aim tile. A visible bomb falls and drifts two tiles with the wind (limited by map edges) before exploding; the aircraft continues off the map.
+# INTERFACE AND TRAINING
+- The manual uses expandable sections, automatic line wrapping and a scrollbar; scroll with the mouse wheel or click/hold the scrollbar.
+- Select EN / VI in the Hub; language is remembered on native and Web.
+- Choose Easy, Normal, Hard, Nightmare or Unfair to load editable presets. All use 15x15 maps and spawn shield; Easy uses fixed stamina.
+- Custom Operation includes map, terrain, weather, zombie, health, stamina and weapon settings. Bait inventory ranges from 0 to 5. Use the visual map editor for custom maps.
+- Launch Game starts the configured operation. F6 or Contrast switches the default Contrast palette to Wasteland.
+- The HUD shows HP, turn, stamina, current weather and forecast. Status icons indicate burning, frozen and paralyzed; yellow corners identify the acting zombie.
+- Last Turn Summary shows net HP change, kills, loot and weather. Battle History pauses play and filters turn-tagged events.
+- Music and SFX are independent. Footsteps, injury/death and low/high turn-boundary cues respect SFX. No continuous zombie-phase ambience.
+- Startup has a 12-second radar/terminal splash and a survivor journal waiting for input; press a key or click to skip each.
+## Interactive tutorial
+- Fourteen lessons: movement, loot, knife, guns, explosives, ice pick, ice sliding and stun, Warp Bolt, scent, weather, bait, reflex, airstrike and final exercise.
+- Follow the briefing and gold highlights; complete the objective to unlock the next lesson. Retry resets the current lesson; exit restores the previous configuration. Training does not count toward records.
+- The scent lesson visualizes relative scent concentration.
+## Forecast
+- Forecasts are available before the first Human action and after each environment phase. Accuracy is 90% when multiple weather events are enabled; one enabled event is certain. No forecast when weather is disabled.
+- Rain, wind, heatwave and blizzard visuals persist until the next environment phase without repeating damage or blocking input.
 
 # CHALLENGE SNAPSHOTS
-- Custom difficulty: Bait starting inventory 0–5, on its own slider below Mines.
-- Export .zom in the menu generates a concrete map. In-game Export .zom saves a stable Human turn using a Save dialog to choose folder and filename (browser download on Web). Import and Start Imported Game restore the map, actors, equipment, turn, hazards and items. Future weather is rerolled from saved probabilities. Export is disabled during unresolved animations and non-Human phases.
+- Export .zom from the Hub to generate a concrete map. In-game export saves a stable Human turn, including actors, equipment, terrain, turn and hazards.
+- Native export opens a folder/name dialog; Web downloads the file. Import and Start Imported Game restore the saved state. Future weather is rerolled. Export is unavailable during unresolved animations or non-Human phases.
 
-- Native window icon: ZC pixel-art logo. Optional Linux application launcher: python3 scripts/install_linux_launcher.py. Lightning uses branched blue-white bolts; airstrike uses a swept-wing military fighter silhouette.
+# SURVIVAL AND RECORDS
+- Survival carries HP, ammunition and bait between waves. Retreat after clearing a wave to finish the run.
+- Survivor Records contains personal leaderboards, match history and 50 achievements with current/target and percentage progress.
+- Standard presets and unmodified preset Survival runs qualify for achievements. Custom and imported games have separate tables; tutorial and bots are excluded.
+- Completed normal games and finished or voluntarily ended Survival runs are saved automatically; abandoned mid-game runs are not.
+- Normal score: 100 per eliminated zombie, 500 for victory plus 10 per unused turn, 20 per remaining HP, minus 100 per airstrike; minimum zero.
+- Survival score: 100 per eliminated zombie, 500 per cleared wave, 20 per remaining HP, minus 100 per airstrike; minimum zero.
+- Achievements cover victories, difficulty, survival, multikills, damage-free wins, loot totals, sock streaks, rare Warp Bolts and collecting all ten loot types. Only actual Human pickups count; Survival streaks are measured within each wave.
+- Older records retain scores; loot counters begin with new games. Native storage uses per-user application data; Web uses localStorage. No account or manual export required.
+- Reset all records requires confirmation and permanently clears scores, history and achievement progress. Settings and .zom saves are unaffected.
 
-## Hub
-- Quick Play and Challenge Files are grouped on the left. Custom Operation on the right contains scrollable map, human, weapon, terrain, weather and zombie settings. The map editor and launch button remain visible below the scroll area.
-
-## In-game command panel
-- Contrast is the default board palette. Toggle Contrast to the left of Music to switch between Contrast and Wasteland (F6 also works). The command panel groups turn status, actions, zombie and terrain legends, and combat log.
-
-- Clever zombies immediately throw collected bait in a random direction, range 1–6. Landed bait attracts all zombies, including its thrower, unless immediately eaten or destroyed. Snapshots preserve carried bait.
-
-- The HUD highlights turn, HP and stamina. Last Turn Summary shows net HP change, eliminations, loot pickups and weather. Battle History pauses play and provides turn-tagged logs and filters.
-
-- Bait throws by Human and Clever zombies show a spinning airborne sprite and ground shadow; scent activates on landing. The expanded HUD uses larger stats, action buttons and legends.
-
-- Current weather and forecast have dedicated illustrated HUD cards. Compact Contrast, Music and SFX toggles are in the lower-right corner. The game title is always written ZomChess.
-
-- SFX include boot footsteps, continuous zombie-phase crowd growls (no zombie footsteps), distinct injury and death voices for Human and zombies. All respect the SFX toggle.
-
-## Startup
-- Tactical Outbreak splash (15 seconds) shows the ZC logo and animated radar. A recovered survivor journal follows and waits for player input indefinitely. Press any key or click to skip each screen separately.
-
-- Startup radar and animated terminal flank the central ZC logo. Zombie-phase ambience stops when the phase ends or play is paused; injury and death use separate raspy voices.
-
-- Startup terminal types fictional classified commands character by character. The world briefing is a recovered survivor journal with a blinking cursor and waits for input.
-
-- Terminal commands type at a natural pace and return simulated output. The survivor journal uses irregular typing pauses and quiet keyboard SFX.
-
-- Custom Operation uses the same terrain, weapon, zombie and weather sprites as the battlefield and HUD, with dimmed icons for locked settings.
-
-- Journal keyboard SFX imitate mechanical keycap impacts and release clicks without pitched electronic tones.
-
-# DIFFICULTY PRESETS
-- Easy, Normal, Hard, Nightmare, Unfair populate editable settings without launching. Review and press Launch Game. Easy uses fixed stamina; others use random regeneration. All presets use 15x15 maps and spawn shield.
-- Selecting a preset replaces the current custom configuration and clears the imported snapshot selection.
-- Zombie ambience uses a single short pitched percussion note at the start of the zombie phase and approximately every 2 seconds thereafter throughout the zombie phase, with separate hurt and death sounds.
-
-- Zombie phase ambience uses 100% of the SFX volume; zombie hurt and death samples are attenuated by 50% relative to their previous level.
-
-Zombie phase audio indicator: a single short pitched percussion note, not a vocal sound; stops when the phase ends.
-- Zombie phase cue uses 85% playback gain; background music remains unchanged throughout all phases.
-- Zombie action presentation uses a 0.42-second step interval and a 0.25-second pre-attack delay, without changing movement or attack rules.
+# DISTRIBUTION
+- Linux: download ZomChess, mark executable and run on a compatible desktop. Windows: open ZomChess.exe. macOS: mount ZomChess-macos.dmg and open ZomChess.app (Intel/Apple Silicon, macOS 12+ target); unsigned builds may require Gatekeeper approval.
+- Download the appropriate artifact from a successful native build or published release. Optional Linux launcher: python3 scripts/install_linux_launcher.py.

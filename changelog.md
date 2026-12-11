@@ -1,5 +1,37 @@
 # v4.0.0 — 2026-12-11
 
+- Increase HUD checkbox labels and in-game popup typography; size checkbox hit areas using localized text metrics.
+
+- Enlarge the bilingual manual popup, increase body text to 19 px, wrap UTF-8 text by measured width, and synchronize scrolling with expanded content.
+
+- Expand README into equivalent English/Vietnamese sections and synchronize both player manuals, including correctly formatted Survivor Records guidance.
+
+- Final records audit: preserve imported Survival classification on retry, carry bait between waves, validate stored counters, and avoid success notifications on failed writes.
+
+- Add bilingual confirmed reset of all Survivor Records, with immediate refresh and persistent clearing.
+
+- Localize record difficulty labels and add 19 loot achievements (50 total), with backward-compatible record migration.
+
+- Add persistent Survivor Records, separate personal leaderboards and match history, 31 bilingual achievements with progress bars, and new-record notifications.
+
+- Localize the author credit and replace the junk pickup label with a worn sock sprite.
+
+- Audit remaining interface labels and localize event categories; use longest-match dynamic translation to avoid partial substitutions.
+
+- Standardize all six Vietnamese zombie names; rename Forest terrain to Grass (Cỏ) in UI and documentation, preserving existing .zom compatibility.
+
+- Audit Vietnamese combat and environment messages, translate turn and multikill banners, and preserve dynamic numeric values.
+
+- Expand Vietnamese map editor, results, file dialogs and checkbox rendering; add browser language preference and dynamic message translations.
+
+- Extend Vietnamese localization to all tutorial lessons, startup journal and a Vietnamese gameplay guide; persist native language preference.
+
+- Add end-of-match animation, journal epilogues and expanded results; introduce Vietnamese glyph support and initial Hub/HUD localization.
+
+- Add a dedicated ice-slide and collision-stun tutorial lesson; remove version and credit text from both startup screens.
+
+- Increase lightning extra-strike probability from 75% to 85%; reduce zombie hurt/death sample gain by 19%; replace repeating zombie ambience with distinct human-turn end/start cues; shorten the initial splash from 15 to 12 seconds and accelerate journal typing.
+
 - Fix Windows MSVC C2026 by embedding the full UTF-8 manual as a null-terminated byte array instead of a large raw string literal.
 
 - Simplify zombie phase cue to one short percussion note; increase zombie step interval from 0.35 to 0.42 seconds and pre-attack delay from 0.20 to 0.25 seconds for readability.
