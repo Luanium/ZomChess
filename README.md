@@ -1,4 +1,8 @@
-# ZomChess
+<p align="center">
+  <img src="assets/icons/zomchess.png" alt="ZomChess game icon" width="200" height="200">
+</p>
+
+<h1 align="center">ZomChess</h1>
 
 **TACTICAL SURVIVAL / EVERY MOVE MATTERS**
 
